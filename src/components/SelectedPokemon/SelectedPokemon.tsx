@@ -38,13 +38,13 @@ function SelectedPokemon() {
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
-  const { open, onOpen, onClose } = useDisclosure();
 
+  const { open, onOpen, onClose } = useDisclosure();
   useRegisterChakraDialog(open, onClose);
 
   if (!currentPokemonId) return null;
   return (
-    <Dialog.Root placement='center' motionPreset='slide-in-bottom' size='xl' open={open}>
+    <Dialog.Root placement='center' motionPreset='slide-in-bottom' size='xl' open={open} onEscapeKeyDown={onClose} onInteractOutside={onClose}>
       <Dialog.Trigger asChild>
         <Button className={`pokemon-button ${buttonClass} ${loading ? 'pokemon-button--loading' : ''}`} disabled={loading} onClick={onOpen}>
           {loading ? (
@@ -76,7 +76,7 @@ function SelectedPokemon() {
             <Dialog.Header>
               <Dialog.Title>Pokedex {fixPokeApiName(data?.pokemon[0].name || '')}</Dialog.Title>
               <Dialog.CloseTrigger asChild>
-                <CloseButton size='md' />
+                <CloseButton size='md' onClick={onClose} />
               </Dialog.CloseTrigger>
             </Dialog.Header>
             <Tabs.Root defaultValue='description'>

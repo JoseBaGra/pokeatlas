@@ -1,4 +1,4 @@
-import { Button, CloseButton, Dialog } from '@chakra-ui/react';
+import { Button, CloseButton, Dialog, useDisclosure } from '@chakra-ui/react';
 import './PokemonByTypeButton.scss';
 import { capitalizeFirstLetter, fixPokeApiName } from '@/common/textManipulation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -13,16 +13,7 @@ const PokemonByTypeButton = () => {
   const type1 = usePokemonType1();
   const type2 = usePokemonType2();
   const { setCurrentPokemonId } = useLocalStoreActions();
-  const [open, setOpen] = useState(false);
   const [pokemonList, setPokemonList] = useState<PokemonByTypeData>();
-
-  const openDialog = useCallback(() => {
-    setOpen(true);
-  }, []);
-
-  const closeDialog = useCallback(() => {
-    setOpen(false);
-  }, []);
 
   const { data: pokemonByType } = useQuery<PokemonByTypeData>(getPokemonByType, {
     variables: { type1, type2 },
@@ -36,12 +27,15 @@ const PokemonByTypeButton = () => {
     return `${capitalizeFirstLetter(POKEMON_TYPES[type1])}/${capitalizeFirstLetter(POKEMON_TYPES[type2])}`;
   }, [type1, type2]);
 
+  const { open, onOpen, onClose } = useDisclosure();
+  useRegisterChakraDialog(open, onClose);
+
   const handleClick = useCallback(
     (pokemonId: string) => {
       setCurrentPokemonId(pokemonId);
-      closeDialog();
+      onClose();
     },
-    [setCurrentPokemonId, closeDialog]
+    [onClose, setCurrentPokemonId]
   );
 
   useEffect(() => {
@@ -51,12 +45,10 @@ const PokemonByTypeButton = () => {
     }
   }, [pokemonByType]);
 
-  useRegisterChakraDialog(open, closeDialog);
-
   return (
-    <Dialog.Root placement='center' motionPreset='slide-in-bottom' open={open} onEscapeKeyDown={closeDialog} onInteractOutside={closeDialog}>
+    <Dialog.Root placement='center' motionPreset='slide-in-bottom' open={open} onEscapeKeyDown={onClose} onInteractOutside={onClose}>
       <Dialog.Trigger asChild>
-        <Button className={`pokemon-count-button pokemon-count-button--${POKEMON_TYPES[type1]}-${POKEMON_TYPES[type2]} `} onClick={openDialog}>
+        <Button className={`pokemon-count-button pokemon-count-button--${POKEMON_TYPES[type1]}-${POKEMON_TYPES[type2]} `} onClick={onOpen}>
           <span>{pokemonList?.pokemon.length}</span>
           <span>Pokémon</span>
         </Button>
@@ -67,7 +59,7 @@ const PokemonByTypeButton = () => {
           <Dialog.Header>
             <Dialog.Title>{typesText}</Dialog.Title>
             <Dialog.CloseTrigger asChild>
-              <CloseButton size='md' onClick={closeDialog} />
+              <CloseButton size='md' onClick={onClose} />
             </Dialog.CloseTrigger>
           </Dialog.Header>
           <Dialog.Body>

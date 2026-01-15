@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { CloseButton, Dialog, Portal } from '@chakra-ui/react';
+import { CloseButton, Dialog, Portal, useDisclosure } from '@chakra-ui/react';
 import TypeButton from '../TypeButton/TypeButton';
 import './TypeButtonDialog.scss';
 import { POKEMON_TYPES, type PokemonType } from '@/types/types.tsx';
@@ -11,21 +10,13 @@ type Props = {
 };
 
 const TypeButtonDialog = ({ type, changeCallback }: Readonly<Props>) => {
-  const [open, setOpen] = useState(false);
-
-  const closeDialog = () => {
-    setOpen(false);
-  };
-  const openDialog = () => {
-    setOpen(true);
-  };
-
-  useRegisterChakraDialog(open, closeDialog);
+  const { open, onOpen, onClose } = useDisclosure();
+  useRegisterChakraDialog(open, onClose);
 
   return (
-    <Dialog.Root placement='center' motionPreset='slide-in-bottom' open={open} onEscapeKeyDown={closeDialog} onInteractOutside={closeDialog}>
+    <Dialog.Root placement='center' motionPreset='slide-in-bottom' open={open} onEscapeKeyDown={onClose} onInteractOutside={onClose}>
       <Dialog.Trigger asChild>
-        <TypeButton text={POKEMON_TYPES[type]} onClick={openDialog} />
+        <TypeButton text={POKEMON_TYPES[type]} onClick={onOpen} />
       </Dialog.Trigger>
       <Portal>
         <Dialog.Backdrop />
@@ -33,7 +24,7 @@ const TypeButtonDialog = ({ type, changeCallback }: Readonly<Props>) => {
           <Dialog.Content>
             <Dialog.Header>
               <Dialog.Title>Change Type</Dialog.Title>
-              <Dialog.CloseTrigger asChild onClick={closeDialog}>
+              <Dialog.CloseTrigger asChild onClick={onClose}>
                 <CloseButton size='md' />
               </Dialog.CloseTrigger>
             </Dialog.Header>
@@ -44,7 +35,7 @@ const TypeButtonDialog = ({ type, changeCallback }: Readonly<Props>) => {
                   key={typeId}
                   onClick={() => {
                     changeCallback(typeId as PokemonType);
-                    closeDialog();
+                    onClose();
                   }}
                 />
               ))}
