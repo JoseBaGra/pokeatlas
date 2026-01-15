@@ -47,7 +47,7 @@
   }
 
   &-image {
-    height: 10rem;
+    height: 7.5rem;
 
     img {
       object-fit: contain;
@@ -62,6 +62,7 @@
   &-stat {
     color: variables.$white;
     font-size: 0.75rem;
+    line-height: 1rem;
     text-align: center;
     text-shadow: 1px 1px 2px variables.$light-gray;
     padding: 0.05rem;
@@ -80,10 +81,15 @@
     align-items: center;
     gap: 0.2rem;
     color: variables.$white;
-    padding: 0.3rem;
-    min-width: 5.6rem;
+    padding: 0.25rem;
+    min-width: 4.5rem;
     border-radius: 0.5rem;
+    font-size: 0.75rem;
     @include mixins.colorByType;
+
+    .typeButton_icon {
+      height: 1rem;
+    }
   }
 
   &-methods {
