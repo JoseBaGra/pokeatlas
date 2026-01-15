@@ -9,7 +9,7 @@ import type { PokemonType } from '@/types/types';
 import PokemonDescription from '../PokemonDescription/PokemonDescription';
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
 import PokemonEvolutions from '../PokemonEvolutions/PokemonEvolutions';
-import { useRegisterChakraModal } from '@/hooks/useRegisterChakraModal';
+import { useRegisterChakraDialog } from '@/hooks/useRegisterChakraDialog';
 
 function SelectedPokemon() {
   const [buttonClass, setButtonClass] = useState('');
@@ -40,7 +40,7 @@ function SelectedPokemon() {
   }, [data]);
   const { open, onOpen, onClose } = useDisclosure();
 
-  useRegisterChakraModal(open, onClose);
+  useRegisterChakraDialog(open, onClose);
 
   if (!currentPokemonId) return null;
   return (

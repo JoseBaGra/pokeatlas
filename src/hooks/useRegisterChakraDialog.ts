@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { useBackStackStore } from '@/store/backStackStore';
 
-export function useRegisterChakraModal(isOpen: boolean, onClose: () => void) {
-  const pushModal = useBackStackStore((s) => s.pushModal);
-  const popModal = useBackStackStore((s) => s.popModal);
+export function useRegisterChakraDialog(isOpen: boolean, onClose: () => void) {
+  const pushModal = useBackStackStore((s) => s.pushDialog);
+  const popModal = useBackStackStore((s) => s.popDialog);
 
   useEffect(() => {
     if (!isOpen) return;

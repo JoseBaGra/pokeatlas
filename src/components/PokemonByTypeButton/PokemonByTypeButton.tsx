@@ -7,7 +7,7 @@ import { useQuery } from '@apollo/client/react';
 import { getPokemonByType, type PokemonByTypeData } from '@/common/graphql/PokemonByTypeQuery';
 import { POKEMON_TYPES } from '@/types/types';
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
-import { useRegisterChakraModal } from '@/hooks/useRegisterChakraModal';
+import { useRegisterChakraDialog } from '@/hooks/useRegisterChakraDialog';
 
 const PokemonByTypeButton = () => {
   const type1 = usePokemonType1();
@@ -51,7 +51,7 @@ const PokemonByTypeButton = () => {
     }
   }, [pokemonByType]);
 
-  useRegisterChakraModal(open, closeDialog);
+  useRegisterChakraDialog(open, closeDialog);
 
   return (
     <Dialog.Root placement='center' motionPreset='slide-in-bottom' open={open} onEscapeKeyDown={closeDialog} onInteractOutside={closeDialog}>
