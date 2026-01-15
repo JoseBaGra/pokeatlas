@@ -1,0 +1,21 @@
+@use '@/styles/variables';
+@use '@/styles/mixins';
+
+.stats-table {
+  width: min-content;
+  margin: auto;
+
+  &-header {
+    color: variables.$white;
+    text-shadow: 1px 1px 2px variables.$black;
+    text-transform: uppercase;
+
+    @include mixins.colorByStat;
+  }
+
+  &-header,
+  &-cell {
+    text-align: center;
+    padding: 0.3125rem;
+  }
+}

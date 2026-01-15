@@ -1,0 +1,35 @@
+@use './variables';
+
+@mixin colorByType {
+  @each $type, $color in variables.$type-colors {
+    &--#{$type} {
+      background: $color;
+    }
+  }
+}
+
+@mixin colorByDualType {
+  @each $type1, $color1 in variables.$type-colors {
+    @each $type2, $color2 in variables.$type-colors {
+      &--#{$type1}-#{$type2} {
+        background: linear-gradient(90deg, $color1 0%, $color2 100%);
+      }
+    }
+  }
+}
+
+@mixin colorByStat {
+  @each $stat, $color in variables.$stat-colors {
+    &--#{$stat} {
+      background: $color;
+    }
+  }
+}
+
+@mixin textColoByStat {
+  @each $stat, $color in variables.$stat-colors {
+    &--#{$stat} {
+      color: $color;
+    }
+  }
+}

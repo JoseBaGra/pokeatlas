@@ -1,0 +1,29 @@
+import type { PokemonType } from '@/types/types';
+import { create } from 'zustand';
+
+interface LocalStore {
+  pokemonType1: PokemonType;
+  pokemonType2: PokemonType;
+  currentPokemonId: string | null;
+  actions: {
+    setPokemonType1: (pokemonType1: PokemonType) => void;
+    setPokemonType2: (pokemonType2: PokemonType) => void;
+    setCurrentPokemonId: (pokemonId: string) => void;
+  };
+}
+
+const useLocalStore = create<LocalStore>((set) => ({
+  pokemonType1: '1',
+  pokemonType2: '1',
+  currentPokemonId: null,
+  actions: {
+    setPokemonType1: (pokemonType1: PokemonType) => set({ pokemonType1 }),
+    setPokemonType2: (pokemonType2: PokemonType) => set({ pokemonType2 }),
+    setCurrentPokemonId: (pokemonId: string) => set({ currentPokemonId: pokemonId }),
+  },
+}));
+
+export const usePokemonType1 = () => useLocalStore((state) => state.pokemonType1);
+export const usePokemonType2 = () => useLocalStore((state) => state.pokemonType2);
+export const useCurrentPokemonId = () => useLocalStore((state) => state.currentPokemonId);
+export const useLocalStoreActions = () => useLocalStore((state) => state.actions);

@@ -1,0 +1,27 @@
+.pokemon-search-input {
+  .wrapper {
+    background-color: var(--ctp-surface0) !important;
+    color: var(--ctp-text) !important;
+    border-color: var(--ctp-surface1) !important;
+  }
+
+  .wrapper:first-child input {
+    color: var(--ctp-text) !important;
+    &::placeholder {
+      color: var(--ctp-subtext0) !important;
+    }
+  }
+
+  .wrapper:first-child {
+    color: var(--ctp-text) !important;
+  }
+
+  .search-icon,
+  .clear-icon svg {
+    fill: var(--ctp-text) !important;
+  }
+
+  .selected {
+    background: var(--ctp-surface2) !important;
+  }
+}

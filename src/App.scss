@@ -1,0 +1,51 @@
+#root {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 3rem 2rem 2rem;
+  text-align: center;
+}
+
+.pokemon-search {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.pokemon-type {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.pokemon-type-selection {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.android-toast {
+  &-container {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  &-content {
+    display: flex;
+    margin: 0 auto 2rem;
+    justify-content: center;
+    align-items: center;
+    border-radius: 1.5rem;
+    padding: 0.5rem 1rem;
+    color: var(--ctp-text);
+
+    background-color: rgba(var(--ctp-toast-rgb), 90%);
+
+    img {
+      width: 1.5rem;
+      height: 1.5rem;
+      margin: 0.25rem 0.5rem 0.25rem 0;
+    }
+  }
+}

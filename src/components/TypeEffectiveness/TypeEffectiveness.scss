@@ -1,0 +1,27 @@
+@use '@/styles/variables';
+@use '@/styles/mixins';
+
+.type-effectiveness-container {
+  display: flex;
+  gap: 1rem;
+}
+
+$button-text-height: 1.25rem;
+.type-color {
+  border: 1px solid var(--ctp-mantle);
+  padding-inline: 0.25rem;
+  font-size: $button-text-height;
+  text-shadow: 1px 1px 2px variables.$black;
+  min-width: 9.4rem;
+  display: flex;
+  justify-content: start;
+  align-items: center;
+  color: variables.$white;
+
+  &--none {
+    background: linear-gradient(90deg, variables.$black 0%, variables.$dark-gray 100%);
+    text-align: center;
+  }
+
+  @include mixins.colorByType;
+}

@@ -1,0 +1,55 @@
+@use '@/styles/variables';
+@use '@/styles/mixins';
+
+$image-height: 3.75rem;
+$button-padding: 0.5rem;
+
+.pokemon-button {
+  display: flex;
+  width: 100%;
+  border: 0;
+  min-height: $image-height + $button-padding * 2;
+  padding: $button-padding;
+  justify-content: flex-start;
+
+  @include mixins.colorByDualType;
+
+  &--loading {
+    background: var(--ctp-base);
+    justify-content: center;
+  }
+
+  &:hover {
+    cursor: pointer;
+    filter: brightness(90%);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+
+  &-image {
+    height: $image-height;
+    flex-basis: $image-height;
+  }
+
+  &-ellipsis {
+    height: 3.75rem;
+    margin-left: auto;
+    flex-basis: $image-height;
+  }
+
+  &-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex-basis: calc(100% - 2 * $image-height);
+  }
+  &-id,
+  &-name {
+    font-size: 1.25rem;
+    text-wrap: pretty;
+    text-align: left;
+    width: 100%;
+  }
+}

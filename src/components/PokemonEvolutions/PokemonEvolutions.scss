@@ -1,0 +1,98 @@
+@use '@/styles/variables';
+@use '@/styles/mixins';
+
+.pokemon-evolution {
+  &-container {
+    margin: 0 1rem 1rem;
+  }
+
+  &-stats-definition-container {
+    display: flex;
+    justify-content: center;
+  }
+
+  &-stat-definition {
+    color: variables.$white;
+    text-shadow: 1px 1px 2px variables.$black;
+    text-transform: uppercase;
+    padding: 0.25rem;
+
+    @include mixins.colorByStat;
+  }
+
+  &-group-container {
+    margin-top: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  &-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: space-around;
+    text-align: center;
+  }
+
+  &-form {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  &-image-stats-container {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  &-image {
+    height: 10rem;
+
+    img {
+      object-fit: contain;
+    }
+  }
+
+  &-stats-container {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &-stat {
+    color: variables.$white;
+    font-size: 0.75rem;
+    text-align: center;
+    text-shadow: 1px 1px 2px variables.$light-gray;
+    padding: 0.05rem;
+    @include mixins.colorByStat;
+  }
+
+  &-types-container {
+    display: flex;
+    justify-content: space-evenly;
+    gap: 0.5rem;
+  }
+
+  &-type {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.2rem;
+    color: variables.$white;
+    padding: 0.3rem;
+    min-width: 5.6rem;
+    border-radius: 0.5rem;
+    @include mixins.colorByType;
+  }
+
+  &-methods {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  &-method {
+    max-width: 12rem;
+  }
+}
