@@ -1,0 +1,25 @@
+export const unwantedPokemon = `
+  { name: { _nlike: "%-cap%" } }
+  { name: { _nlike: "%-rock-star%" } }
+  { name: { _nlike: "%-belle%" } }
+  { name: { _nlike: "%-pop-star%" } }
+  { name: { _nlike: "%-phd%" } }
+  { name: { _nlike: "%-libre%" } }
+  { name: { _nlike: "%totem%" } }
+  { name: { _nlike: "%limited%" } }
+  { name: { _nlike: "%-power-construct%" } }
+  { name: { _nlike: "%-busted%" } }
+  { name: { _nlike: "%-gulping%" } }
+  { name: { _nlike: "%-gorging%" } }
+  { name: { _nlike: "%sprinting%" } }
+  { name: { _nlike: "%swimming%" } }
+  { name: { _nlike: "%gliding%" } }
+  { name: { _nlike: "%low-power%" } }
+  { name: { _nlike: "%drive%" } }
+  { name: { _nlike: "%aquatic%" } }
+  { name: { _nlike: "%glide%" } }
+  { name: { _nlike: "%gmax%" } }
+  { name: { _nlike: "%eternamax%" } }
+  { name: { _nlike: "%starter%" } }
+  { name: { _nlike: "%cosplay%" } }
+  { name: { _nlike: "%own-tempo%" } }`;

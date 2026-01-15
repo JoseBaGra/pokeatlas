@@ -1,0 +1,22 @@
+@use '@/styles/variables';
+@use '@/styles/mixins';
+
+$button-text-height: 1.5rem;
+
+.type-label {
+  border: 1px solid var(--ctp-mantle);
+  font-size: $button-text-height;
+  padding: 0.25rem;
+  border-radius: 0.5rem;
+  min-width: 7.6rem;
+  display: flex;
+  justify-content: start;
+  align-items: center;
+  color: variables.$white;
+
+  @include mixins.colorByType;
+
+  &_icon {
+    height: $button-text-height;
+  }
+}

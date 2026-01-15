@@ -1,0 +1,29 @@
+@use '@/styles/variables';
+@use '@/styles/mixins';
+
+$button-text-height: 1.25rem;
+
+.typeButton {
+  border: 1px solid var(--ctp-mantle);
+  font-size: $button-text-height;
+  padding: 0.25rem;
+  border-radius: 0.5rem;
+  min-width: 7.25rem;
+  display: flex;
+  justify-content: start;
+  align-items: center;
+  color: variables.$white;
+  text-shadow: 1px 1px 2px variables.$black;
+  min-height: 3rem;
+
+  &:hover {
+    cursor: pointer;
+    filter: brightness(90%);
+  }
+
+  @include mixins.colorByType;
+}
+
+.typeButton_icon {
+  height: $button-text-height;
+}

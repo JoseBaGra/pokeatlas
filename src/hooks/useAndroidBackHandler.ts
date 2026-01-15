@@ -1,0 +1,48 @@
+import { useEffect, useRef } from 'react';
+import { app } from '@tauri-apps/api';
+import { exit } from '@tauri-apps/plugin-process';
+import { useBackStackStore } from '@/store/backStackStore';
+
+export function useAndroidBackHandler(delayMs = 2000, onFirstExitPress?: () => void) {
+  const closeTopModal = useBackStackStore((state) => state.closeTopModal);
+
+  const isRegistered = useRef(false);
+  const lastPress = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (isRegistered.current) return;
+    isRegistered.current = true;
+
+    let unlisten: (() => void) | null = null;
+
+    (async () => {
+      const listener = await app.onBackButtonPress(() => {
+        if (closeTopModal()) return;
+
+        const now = Date.now();
+
+        if (lastPress.current && now - lastPress.current < delayMs) {
+          exit(0);
+          return;
+        }
+
+        lastPress.current = now;
+        onFirstExitPress?.();
+
+        setTimeout(() => {
+          lastPress.current = null;
+        }, delayMs);
+      });
+
+      unlisten = () => {
+        listener.unregister();
+      };
+    })();
+
+    return () => {
+      unlisten?.();
+      isRegistered.current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+}

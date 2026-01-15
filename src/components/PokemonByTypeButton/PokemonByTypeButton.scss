@@ -1,0 +1,58 @@
+@use '@/styles/variables';
+@use '@/styles/mixins';
+
+.dialog-main {
+  max-height: 80vh;
+  overflow: scroll;
+}
+
+$height: 3.125rem;
+$image-width-height: 2.5rem;
+
+.pokemon-count-button {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 0;
+  text-shadow: 1px 1px 2px variables.$black;
+  font-size: 1rem;
+  min-height: 3rem;
+
+  &:hover {
+    cursor: pointer;
+    filter: brightness(90%);
+  }
+
+  @include mixins.colorByDualType;
+}
+
+.pokemon-container {
+  display: flex;
+  align-items: center;
+  column-gap: 1rem;
+  font-size: 1.5rem;
+  min-height: $height;
+  width: 100%;
+  justify-content: flex-start;
+  border: 0;
+
+  @include mixins.colorByDualType;
+
+  &:hover {
+    cursor: pointer;
+    filter: brightness(90%);
+  }
+
+  &:not(:last-child) {
+    margin-bottom: 0.5rem;
+  }
+}
+
+.pokemon-image {
+  height: $image-width-height;
+  width: $image-width-height;
+}
+.pokemon-name {
+  text-wrap: pretty;
+  text-align: left;
+}

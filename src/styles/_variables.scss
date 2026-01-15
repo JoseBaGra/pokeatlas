@@ -1,0 +1,84 @@
+$white: #eff1f5;
+$black: #000000;
+$light-gray: #aaaaaa;
+$dark-gray: #555555;
+
+/** Original Colors 
+$normal: #a8a77a;
+$fire: #ee8130;
+$water: #6390f0;
+$electric: #f7d02c;
+$grass: #7ac74c;
+$ice: #96d9d6;
+$fighting: #c22e28;
+$poison: #a33ea1;
+$ground: #e2bf65;
+$flying: #a98ff3;
+$psychic: #f95587;
+$bug: #a6b91a;
+$rock: #b6a136;
+$ghost: #735797;
+$dragon: #6f35fc;
+$dark: #705746;
+$steel: #b7b7ce;
+$fairy: #d685ad;
+*/
+
+/** Pastel Colors */
+$normal: #a4a374;
+$fire: #ee7e2b;
+$water: #2e6aeb;
+$electric: #f7ce22;
+$grass: #7dc850;
+$ice: #56c2bd;
+$fighting: #d84741;
+$poison: #c059be;
+$ground: #dbaf3e;
+$flying: #cabaf8;
+$psychic: #fcb5cb;
+$bug: #b5c91c;
+$rock: #b19d35;
+$ghost: #6f5492;
+$dragon: #824ffd;
+$dark: #8d6e58;
+$steel: #9595b7;
+$fairy: #d279a5;
+
+$type-colors: (
+  normal: $normal,
+  fire: $fire,
+  water: $water,
+  electric: $electric,
+  grass: $grass,
+  ice: $ice,
+  fighting: $fighting,
+  poison: $poison,
+  ground: $ground,
+  flying: $flying,
+  psychic: $psychic,
+  bug: $bug,
+  rock: $rock,
+  ghost: $ghost,
+  dragon: $dragon,
+  dark: $dark,
+  steel: $steel,
+  fairy: $fairy,
+);
+
+$stat-hp: #69dc12;
+$stat-atk: #efcc18;
+$stat-def: #e86412;
+$stat-sp-atk: #14c3f1;
+$stat-sp-def: #4a6adf;
+$stat-speed: #d51dad;
+$stat-total: #42330e;
+
+$stat-colors: (
+  hp: $stat-hp,
+  attack: $stat-atk,
+  defense: $stat-def,
+  'special-attack': $stat-sp-atk,
+  'special-defense': $stat-sp-def,
+  speed: $stat-speed,
+  total: $stat-total,
+);
