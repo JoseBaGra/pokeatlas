@@ -4,7 +4,7 @@ import { exit } from '@tauri-apps/plugin-process';
 import { useBackStackStore } from '@/store/backStackStore';
 
 export function useAndroidBackHandler(delayMs = 2000, onFirstExitPress?: () => void) {
-  const closeTopModal = useBackStackStore((state) => state.closeTopModal);
+  const closeTopDialog = useBackStackStore((state) => state.closeTopDialog);
 
   const isRegistered = useRef(false);
   const lastPress = useRef<number | null>(null);
@@ -17,7 +17,7 @@ export function useAndroidBackHandler(delayMs = 2000, onFirstExitPress?: () => v
 
     (async () => {
       const listener = await app.onBackButtonPress(() => {
-        if (closeTopModal()) return;
+        if (closeTopDialog()) return;
 
         const now = Date.now();
 

@@ -3,7 +3,7 @@ import { CloseButton, Dialog, Portal } from '@chakra-ui/react';
 import TypeButton from '../TypeButton/TypeButton';
 import './TypeButtonDialog.scss';
 import { POKEMON_TYPES, type PokemonType } from '@/types/types.tsx';
-import { useRegisterChakraModal } from '@/hooks/useRegisterChakraModal';
+import { useRegisterChakraDialog } from '@/hooks/useRegisterChakraDialog';
 
 type Props = {
   type: PokemonType;
@@ -20,7 +20,7 @@ const TypeButtonDialog = ({ type, changeCallback }: Readonly<Props>) => {
     setOpen(true);
   };
 
-  useRegisterChakraModal(open, closeDialog);
+  useRegisterChakraDialog(open, closeDialog);
 
   return (
     <Dialog.Root placement='center' motionPreset='slide-in-bottom' open={open} onEscapeKeyDown={closeDialog} onInteractOutside={closeDialog}>
@@ -37,7 +37,7 @@ const TypeButtonDialog = ({ type, changeCallback }: Readonly<Props>) => {
                 <CloseButton size='md' />
               </Dialog.CloseTrigger>
             </Dialog.Header>
-            <Dialog.Body className='typeButtonModal_grid'>
+            <Dialog.Body className='typeButtonDialog_grid'>
               {Object.keys(POKEMON_TYPES).map((typeId) => (
                 <TypeButton
                   text={POKEMON_TYPES[typeId as PokemonType]}
