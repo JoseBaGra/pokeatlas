@@ -125,6 +125,9 @@ const evolutionMethodExceptions = new Map([
   ['Mega Baxcalibur', ['Holding Baxcalibrite']],
   // Kanto
   ['Chansey', ['Level up holding Oval Stone at day']],
+  ['Hitmonlee', ['Level 20 (Attack > Defense)']],
+  ['Hitmonchan', ['Level 20 (Attack < Defense)']],
+  ['Chansey', ['Level up holding Oval Stone at day']],
   ['Slowbro Galar', ['Use Galarica Cuff on Slowpoke Galar']],
   // Johto
   ['Slowking', ["Trade holding King's Rock"]],
@@ -134,8 +137,11 @@ const evolutionMethodExceptions = new Map([
   ['Scizor', ['Trade holding Metal Coat']],
   ['Kingdra', ['Trade holding Dragon Scale']],
   ['Porygon2', ['Trade holding Upgrade']],
+  ['Mantine', ['Level up with Remoraid in party']],
+  ['Hitmontop', ['Level 20 (Attack = Defense)']],
 
   // Hoenn
+  ['Shedinja', ['Evolve Nincada with space in party and a Poke Ball in bag']],
   ['Milotic', ['Level up with high (170+) Beauty', 'Trade holding Prism Scale']],
   ['Huntail', ['Trade holding Deep Sea Tooth']],
   ['Gorebyss', ['Trade holding Deep Sea Scale']],
@@ -161,7 +167,9 @@ const evolutionMethodExceptions = new Map([
   // Kalos
   ['Aromatisse', ['Trade holding Sachet']],
   ['Slurpuff', ['Trade Whipped Dream']],
+  ['Pangoro', ['Level 32 with a Dark-type Pokémon in the party']],
   ['Goodra', ['Level 50 during rain']],
+  ['Malamar', ['Level 30 while holding game system upside-down']],
   // Alola
   ['Raichu Alola', ['Use Thunder Stone in Alola']],
   ['Exeggutor Alola', ['Use Leaf Stone in Alola']],
@@ -175,6 +183,7 @@ const evolutionMethodExceptions = new Map([
   ['Dawn Wings Necrozma', ['Use N-Lunarizer with Lunala']],
   ['Ultra Necrozma', ['Ultra Burst Dusk Mane Necrozma or Dawn Wings Necrozma while holding Ultranecrozium Z']],
   // Galar
+  ["Sirfetch'd", ['Land three critical hits in one battle']],
   ['Weezing Galar', ['Level 35 in Galar']],
   ['Mr. Mime Galar', ['Level up knowing Mimic in Galar']],
   [
@@ -203,6 +212,12 @@ const evolutionMethodExceptions = new Map([
   ['Basculegion Male', ['Level up White-Striped Basculin after losing at least 294 HP from recoil damage']],
   ['Basculegion Female', ['Level up White-Striped Basculin after losing at least 294 HP from recoil damage']],
   // Paldea
+  ['Brambleghast', ["Level up whilst outside of its Poké Ball after walking 1,000 steps using the Let's Go! feature"]],
+  ['Pawmot', ["Level up whilst outside of its Poké Ball after walking 1,000 steps using the Let's Go! feature"]],
+  ['Rabsca', ["Level up whilst outside of its Poké Ball after walking 1,000 steps using the Let's Go! feature"]],
+  ['Palafin', ['Level 38 while in a Union Circle group']],
+  ['Kingambit', ["Level up after defeating three Bisharp that hold a Leader's Crest"]],
+  ['Gholdengo', ['Level up with 999 Gimmighoul Coins in the Bag']],
   ['Ursaluna Bloodmoon', []],
   ['Annihilape', ['Level up after using Rage Fist 20 times']],
   ['Dipplin', ['Use Syrupy Apple']],
