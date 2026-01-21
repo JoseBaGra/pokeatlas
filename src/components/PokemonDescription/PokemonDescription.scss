@@ -13,12 +13,13 @@
 
   &-name {
     font-size: 1.5rem;
-    line-height: 1.5rem;
+    line-height: 1.75rem;
     display: flex;
     gap: 0.5rem;
   }
 
   &-types {
+    margin-top: 0.25rem;
     display: flex;
     gap: 0.25rem;
 
@@ -34,7 +35,7 @@
 
   &-sprite {
     &-button {
-      width: 11.5rem;
+      width: 10rem;
       position: relative;
       cursor: pointer;
     }

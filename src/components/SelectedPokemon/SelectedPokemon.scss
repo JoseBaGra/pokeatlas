@@ -14,6 +14,16 @@ $button-padding: 0.5rem;
 
   @include mixins.colorByDualType;
 
+  &-dialog {
+    &-container {
+      padding-top: 1rem;
+    }
+
+    &-header button {
+      top: calc(var(--chakra-spacing-2) + 1.5rem);
+    }
+  }
+
   &--loading {
     background: var(--ctp-base);
     justify-content: center;

@@ -79,6 +79,10 @@ const PokemonEvolutions = () => {
 
         if (evolutions[evolution.evolves_from_species_id ?? 0] === undefined) {
           if (pokebabyId.has(evolution.evolves_from_species_id as number)) {
+            if (evolutions[1]) {
+              evolutions[1] = [...evolutions[1], ...evolutionForms] as Forms[];
+              return;
+            }
             evolutions[1] = evolutionForms;
             return;
           }

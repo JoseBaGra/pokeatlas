@@ -72,8 +72,8 @@ function SelectedPokemon() {
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner>
-          <Dialog.Content>
-            <Dialog.Header>
+          <Dialog.Content className='pokemon-button-dialog-container'>
+            <Dialog.Header className='pokemon-button-dialog-header'>
               <Dialog.Title>Pokedex {fixPokeApiName(data?.pokemon[0].name || '')}</Dialog.Title>
               <Dialog.CloseTrigger asChild>
                 <CloseButton size='md' onClick={onClose} />
