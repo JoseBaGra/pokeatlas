@@ -9,15 +9,17 @@ import {
 } from '@/common/graphql/PokemonQuery';
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
 import { capitalizeFirstLetter, fixPokeApiName } from '@/common/textManipulation';
-import { useCurrentPokemonId } from '@/store/localStore';
+import { useCurrentPokemonId, useLocalStoreActions } from '@/store/localStore';
 import './PokemonEvolutions.scss';
 import type { pokemonStats } from '../PokemonStatsTable/PokemonStatsTable';
 import { getPokemonEvolutionMethod, getPokemonStats } from '@/common/pokemon';
+import { useTabs } from '@chakra-ui/react';
 
 interface PokemonEvolutions {
   [key: string]: Forms[];
 }
 interface Forms {
+  id: string;
   name: string;
   types: Pokemontype[];
   stats: pokemonStats;
@@ -46,8 +48,14 @@ const pokebabyId = new Set([
   458, // Mantyke
   848, // Toxel
 ]);
-const PokemonEvolutions = () => {
+
+type Props = {
+  tabs: ReturnType<typeof useTabs>;
+};
+
+const PokemonEvolutions = ({ tabs }: Props) => {
   const currentPokemonId = useCurrentPokemonId();
+  const { setCurrentPokemonId } = useLocalStoreActions();
   const { data, loading } = useQuery<PokemonWithEvolutions>(getPokemonWithEvolutions, {
     variables: {
       pokemonId: currentPokemonId,
@@ -66,6 +74,7 @@ const PokemonEvolutions = () => {
         evolution.pokemons.forEach((form, evolutionFormIndex) => {
           if (form.pokemonforms.length > 0) {
             evolutionForms.push({
+              id: String(form.pokemonforms[0].pokemon.id),
               name: fixPokeApiName(form.pokemonforms[0].name),
               types: form.pokemonforms[0].pokemon.pokemontypes,
               stats: getPokemonStats(form.pokemonforms[0].pokemon.pokemonstats),
@@ -96,6 +105,20 @@ const PokemonEvolutions = () => {
       setEvolutions(evolutions);
     }
   }, [data]);
+
+  const createFormImage = (form: Forms) => {
+    return (
+      <ImageWithMultipleFallback
+        className='pokemon-evolution-image'
+        srcList={[
+          form.sprites?.other?.['official-artwork']?.front_default ?? 'null1',
+          form.sprites?.front_default ?? 'null2',
+          '/assets/balls/poke-ball.svg',
+        ]}
+        alt={form.name}
+      />
+    );
+  };
 
   if (loading) {
     return <div>Loading...</div>;
@@ -128,15 +151,20 @@ const PokemonEvolutions = () => {
                   </p>
 
                   <div className='pokemon-evolution-image-stats-container'>
-                    <ImageWithMultipleFallback
-                      className='pokemon-evolution-image'
-                      srcList={[
-                        form.sprites?.other?.['official-artwork']?.front_default ?? 'null1',
-                        form.sprites?.front_default ?? 'null2',
-                        '/assets/balls/poke-ball.svg',
-                      ]}
-                      alt={form.name}
-                    />
+                    {String(form.id) === String(currentPokemonId) ? (
+                      createFormImage(form)
+                    ) : (
+                      <button
+                        className='pokemon-evolution-button-image'
+                        onClick={() => {
+                          tabs.setValue('description');
+                          setCurrentPokemonId(form.id);
+                        }}
+                      >
+                        {createFormImage(form)}
+                      </button>
+                    )}
+
                     <div className='pokemon-evolution-stats-container'>
                       <p className='pokemon-evolution-stat pokemon-evolution-stat--hp'>{form.stats.hp}</p>
                       <p className='pokemon-evolution-stat pokemon-evolution-stat--attack'>{form.stats.attack}</p>

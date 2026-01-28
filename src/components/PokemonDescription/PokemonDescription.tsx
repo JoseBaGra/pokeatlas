@@ -37,6 +37,7 @@ const PokemonDescription = () => {
     if (data) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setPokemonStats(getPokemonStats(data.pokemon[0].pokemonstats));
+      setIsShiny(false);
     }
   }, [data]);
 
