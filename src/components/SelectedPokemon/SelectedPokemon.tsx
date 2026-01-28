@@ -2,7 +2,7 @@ import { useCurrentPokemonId, useLocalStoreActions } from '@/store/localStore';
 import { useQuery } from '@apollo/client/react';
 import { getPokemonWithEvolutions, type PokemonWithEvolutions } from '@/common/graphql/PokemonQuery';
 import { fixPokeApiName } from '@/common/textManipulation';
-import { Button, CloseButton, Dialog, Portal, Spinner, Tabs, useDisclosure } from '@chakra-ui/react';
+import { Button, CloseButton, Dialog, Portal, Spinner, Tabs, useDisclosure, useTabs } from '@chakra-ui/react';
 import './SelectedPokemon.scss';
 import { useEffect, useState } from 'react';
 import type { PokemonType } from '@/types/types';
@@ -15,6 +15,7 @@ function SelectedPokemon() {
   const [buttonClass, setButtonClass] = useState('');
   const currentPokemonId = useCurrentPokemonId();
   const { setPokemonType1, setPokemonType2 } = useLocalStoreActions();
+  const tabs = useTabs({ defaultValue: 'description' });
 
   const { data, loading } = useQuery<PokemonWithEvolutions>(getPokemonWithEvolutions, {
     variables: {
@@ -79,7 +80,7 @@ function SelectedPokemon() {
                 <CloseButton size='md' onClick={onClose} />
               </Dialog.CloseTrigger>
             </Dialog.Header>
-            <Tabs.Root defaultValue='description'>
+            <Tabs.RootProvider value={tabs} fitted variant='outline'>
               <Tabs.List>
                 <Tabs.Trigger value='description'>Description</Tabs.Trigger>
                 <Tabs.Trigger value='evolutions-forms'>Evolutions/Forms</Tabs.Trigger>
@@ -88,9 +89,9 @@ function SelectedPokemon() {
                 <PokemonDescription />
               </Tabs.Content>
               <Tabs.Content value='evolutions-forms'>
-                <PokemonEvolutions />
+                <PokemonEvolutions tabs={tabs} />
               </Tabs.Content>
-            </Tabs.Root>
+            </Tabs.RootProvider>
           </Dialog.Content>
         </Dialog.Positioner>
       </Portal>

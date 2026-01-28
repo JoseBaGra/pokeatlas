@@ -169,6 +169,7 @@ export const getPokemonWithEvolutions = gql`
                 is_battle_only
                 is_default
                 pokemon {
+                  id
                   pokemonsprites {
                     sprites
                   }

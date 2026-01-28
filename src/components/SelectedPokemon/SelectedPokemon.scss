@@ -16,11 +16,8 @@ $button-padding: 0.5rem;
 
   &-dialog {
     &-container {
-      padding-top: 1rem;
-    }
-
-    &-header button {
-      top: calc(var(--chakra-spacing-2) + 1.5rem);
+      height: 80vh;
+      overflow: scroll;
     }
   }
 
