@@ -2842,11 +2842,11 @@ const pokemonWithId: PokemonWithIdType[] = [
   },
   {
     id: 710,
-    name: 'Pumpkaboo Average',
+    name: 'Pumpkaboo',
   },
   {
     id: 711,
-    name: 'Gourgeist Average',
+    name: 'Gourgeist',
   },
   {
     id: 712,
@@ -4209,30 +4209,6 @@ const pokemonWithId: PokemonWithIdType[] = [
     name: 'Aegislash Blade',
   },
   {
-    id: 10027,
-    name: 'Pumpkaboo Small',
-  },
-  {
-    id: 10028,
-    name: 'Pumpkaboo Large',
-  },
-  {
-    id: 10029,
-    name: 'Pumpkaboo Super',
-  },
-  {
-    id: 10030,
-    name: 'Gourgeist Small',
-  },
-  {
-    id: 10031,
-    name: 'Gourgeist Large',
-  },
-  {
-    id: 10032,
-    name: 'Gourgeist Super',
-  },
-  {
     id: 10033,
     name: 'Mega Venusaur',
   },
@@ -4535,10 +4511,6 @@ const pokemonWithId: PokemonWithIdType[] = [
   {
     id: 10115,
     name: 'Marowak Alola',
-  },
-  {
-    id: 10116,
-    name: 'Greninja Battle Bond',
   },
   {
     id: 10117,

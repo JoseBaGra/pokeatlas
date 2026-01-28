@@ -22,4 +22,9 @@ export const unwantedPokemon = `
   { name: { _nlike: "%eternamax%" } }
   { name: { _nlike: "%starter%" } }
   { name: { _nlike: "%cosplay%" } }
-  { name: { _nlike: "%own-tempo%" } }`;
+  { name: { _nlike: "%own-tempo%" } }
+  { name: { _nlike: "%battle-bond%" } }
+  { name: { _nlike: "%-small%" } }
+  { name: { _nlike: "%-large%" } }
+  { name: { _nlike: "%-super%" } }
+   `;
