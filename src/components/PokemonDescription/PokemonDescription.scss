@@ -11,15 +11,32 @@
     font-size: 1rem;
   }
 
+  &-data-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
   &-name {
     font-size: 1.5rem;
     line-height: 1.75rem;
     display: flex;
     gap: 0.5rem;
+    font-weight: bold;
+  }
+
+  &-name-japanese {
+    display: flex;
+    flex-wrap: wrap;
+    font-style: italic;
+    gap: 0.5rem;
+
+    &-romanji {
+      font-weight: 200;
+    }
   }
 
   &-types {
-    margin-top: 0.25rem;
     display: flex;
     gap: 0.25rem;
 
@@ -46,6 +63,16 @@
       &.hide {
         display: none;
       }
+    }
+
+    &-image-skeleton {
+      position: relative;
+      width: 9.5rem;
+      height: 9.5rem;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
   }
 

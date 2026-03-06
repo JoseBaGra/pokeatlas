@@ -69,6 +69,7 @@
   --chakra-colors-color-palette-solid: var(--ctp-text);
   --chakra-colors-fg: var(--ctp-text);
   --chakra-colors-fg-muted: var(--ctp-subtext0);
+  --chakra-colors-bg-emphasized: var(--ctp-surface0);
 
   touch-action: pan-x pan-y;
   height: 100%;

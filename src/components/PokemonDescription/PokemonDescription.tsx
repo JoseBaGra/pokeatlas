@@ -7,10 +7,55 @@ import { fixPokeApiName } from '@/common/textManipulation';
 import { kgToLbs, metersToFeetInches } from '@/common/conversions';
 import PokemonStatsTable from '../PokemonStatsTable/PokemonStatsTable';
 import './PokemonDescription.scss';
-import { Table } from '@chakra-ui/react';
+import { HStack, Skeleton, Spinner, Table, VStack } from '@chakra-ui/react';
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
 import { getPokemonStats } from '@/common/pokemon';
 import { useThemeStore } from '@/store/themeStore';
+
+type PokemonDescriptionSkeletonProps = {
+  toggleSprite: () => void;
+  isShiny: boolean;
+  theme: string;
+};
+
+const PokemonDescriptionSkeleton = ({ toggleSprite, isShiny, theme }: PokemonDescriptionSkeletonProps) => {
+  return (
+    <div className='pokemon-description-container'>
+      <div className='pokemon-description-data'>
+        <div className='pokemon-description-data-text'>
+          <Skeleton height='1.75rem' width='150px' />
+          <Skeleton height='1.25rem' width='150px' />
+          <HStack flex='0'>
+            <Skeleton height='2.125rem' width='96px' />
+            <Skeleton height='2.125rem' width='96px' />
+          </HStack>
+          <Skeleton height='1.25rem' width='125px' />
+          <Skeleton height='1.25rem' width='125px' />
+        </div>
+        <button className='pokemon-description-sprite-image-skeleton' onClick={() => toggleSprite()}>
+          <img className='pokemon-description-sprite-shiny' src={isShiny ? '/assets/shiny.svg' : `/assets/shiny-off-${theme}.svg`} alt='shiny' />
+          <Spinner />
+        </button>
+      </div>
+      <div className='pokemon-description-stats'>
+        <VStack>
+          <Skeleton height='3.8125rem' width='318.383px' />
+        </VStack>
+      </div>
+      <div className='pokemon-description-abilities'>
+        <div className='pokemon-description-abilities-title'>
+          <Skeleton height='1rem' width='64px' />
+          <div className='pokemon-description-abilities-title-bottom pokemon-description-abilities-title-bottom--normal-normal' />
+        </div>
+        <VStack gap='0.25rem'>
+          <Skeleton height='2.78125rem' width='100%' />
+          <Skeleton height='2.78125rem' width='100%' />
+          <Skeleton height='2.78125rem' width='100%' />
+        </VStack>
+      </div>
+    </div>
+  );
+};
 
 const PokemonDescription = () => {
   const currentPokemonId = useCurrentPokemonId();
@@ -26,7 +71,7 @@ const PokemonDescription = () => {
     'total': 0,
   });
   const [isShiny, setIsShiny] = useState(false);
-  const { data } = useQuery<PokemonWithEvolutions>(getPokemonWithEvolutions, {
+  const { data, loading } = useQuery<PokemonWithEvolutions>(getPokemonWithEvolutions, {
     variables: {
       pokemonId: currentPokemonId,
     },
@@ -45,13 +90,21 @@ const PokemonDescription = () => {
     setIsShiny(!isShiny);
   };
 
+  if (loading) {
+    return <PokemonDescriptionSkeleton toggleSprite={toggleSprite} isShiny={isShiny} theme={theme} />;
+  }
+
   return (
     <div className='pokemon-description-container'>
       <div className='pokemon-description-data'>
-        <div>
+        <div className='pokemon-description-data-text'>
           <p className='pokemon-description-name'>
             <span>{'#' + data?.pokemon[0].pokemon_species_id.toString().padStart(4, '0')}</span>
             <span>{fixPokeApiName(data?.pokemon[0].name || '')}</span>
+          </p>
+          <p className='pokemon-description-name-japanese'>
+            <span>{`${data?.pokemon[0]?.name?.includes('mega') ? 'メガ' : ''}${data?.pokemon[0].pokemonspecy?.pokemonspeciesnames?.[0]?.name || ''}`}</span>
+            <span className='pokemon-description-name-japanese-romanji'>{`(${data?.pokemon[0]?.name?.includes('mega') ? 'Mega ' : ''}${data?.pokemon[0].pokemonspecy?.pokemonspeciesnames?.[1]?.name || ''})`}</span>
           </p>
           <div className='pokemon-description-types'>
             <TypeLabel text={data?.pokemon[0].pokemontypes[0].type.name || ''} />
@@ -90,7 +143,7 @@ const PokemonDescription = () => {
         <PokemonStatsTable pokemonStats={pokemonStats} />
       </div>
       <div className='pokemon-description-abilities'>
-        <div className={`pokemon-description-abilities-title`}>
+        <div className='pokemon-description-abilities-title'>
           Abilities:
           <div
             className={`pokemon-description-abilities-title-bottom pokemon-description-abilities-title-bottom--${

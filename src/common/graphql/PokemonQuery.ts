@@ -18,7 +18,12 @@ export interface DataPokemon {
   pokemonspecy: PokemonPokemonspecy;
 }
 
+export interface PokemonSpeciesNames {
+  name: string;
+}
+
 export interface PokemonPokemonspecy {
+  pokemonspeciesnames: PokemonSpeciesNames[];
   evolution_chain_id: number;
   evolutionchain: Evolutionchain;
 }
@@ -148,6 +153,16 @@ export const getPokemonWithEvolutions = gql`
         }
       }
       pokemonspecy {
+        pokemonspeciesnames(
+          where: {
+            _or: [ 
+            { language_id: { _eq: 1 } } # japanese-hiragana
+            { language_id: { _eq: 2 } } # japanese-romanji
+            ]
+          }
+        ) {
+          name
+        }
         evolution_chain_id
         evolutionchain {
           pokemonspecies(order_by: { order: asc }) {
