@@ -103,8 +103,12 @@ const PokemonDescription = () => {
             <span>{fixPokeApiName(data?.pokemon[0].name || '')}</span>
           </p>
           <p className='pokemon-description-name-japanese'>
-            <span>{`${data?.pokemon[0]?.name?.includes('mega') ? 'メガ' : ''}${data?.pokemon[0].pokemonspecy?.pokemonspeciesnames?.[0]?.name || ''}`}</span>
-            <span className='pokemon-description-name-japanese-romanji'>{`(${data?.pokemon[0]?.name?.includes('mega') ? 'Mega ' : ''}${data?.pokemon[0].pokemonspecy?.pokemonspeciesnames?.[1]?.name || ''})`}</span>
+            {data?.pokemon[0].pokemonspecy?.pokemonspeciesnames?.[0]?.name && (
+              <span>{`${data?.pokemon[0]?.name?.includes('mega') ? 'メガ' : ''}${data?.pokemon[0].pokemonspecy?.pokemonspeciesnames?.[0]?.name || ''}`}</span>
+            )}
+            {data?.pokemon[0].pokemonspecy?.pokemonspeciesnames?.[1]?.name && (
+              <span className='pokemon-description-name-japanese-romanji'>{`(${data?.pokemon[0]?.name?.includes('mega') ? 'Mega ' : ''}${data?.pokemon[0].pokemonspecy?.pokemonspeciesnames?.[1]?.name || ''})`}</span>
+            )}
           </p>
           <div className='pokemon-description-types'>
             <TypeLabel text={data?.pokemon[0].pokemontypes[0].type.name || ''} />
