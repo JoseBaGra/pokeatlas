@@ -64,7 +64,7 @@ const TypeEffectiveness = () => {
       for (let i = 0; i < typeEffectivenessData.type[0].TypeefficaciesByTargetTypeId.length; i++) {
         const damageFactor =
           (typeEffectivenessData.type[0].TypeefficaciesByTargetTypeId[i].damage_factor *
-            typeEffectivenessData.type[1].TypeefficaciesByTargetTypeId[i].damage_factor) /
+            (typeEffectivenessData.type[1].TypeefficaciesByTargetTypeId[i]?.damage_factor ?? 100)) /
           100;
         const targetType = typeEffectivenessData?.type[0].TypeefficaciesByTargetTypeId[i].type.name;
         if (damageFactor >= 200) {

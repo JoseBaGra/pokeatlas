@@ -8,6 +8,7 @@ import { getPokemonByType, type PokemonByTypeData } from '@/common/graphql/Pokem
 import { POKEMON_TYPES } from '@/types/types';
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
 import { useRegisterChakraDialog } from '@/hooks/useRegisterChakraDialog';
+import { filterPokemonByType } from '@/common/filters';
 
 const PokemonByTypeButton = () => {
   const type1 = usePokemonType1();
@@ -16,7 +17,10 @@ const PokemonByTypeButton = () => {
   const [pokemonList, setPokemonList] = useState<PokemonByTypeData>();
 
   const { data: pokemonByType } = useQuery<PokemonByTypeData>(getPokemonByType, {
-    variables: { type1, type2 },
+    variables: {
+      type1,
+      type2: type2 === '19' ? type1 : type2, // 19 = any
+    },
     nextFetchPolicy: 'cache-first',
   });
 
@@ -35,15 +39,17 @@ const PokemonByTypeButton = () => {
       setCurrentPokemonId(pokemonId);
       onClose();
     },
-    [onClose, setCurrentPokemonId]
+    [onClose, setCurrentPokemonId],
   );
 
   useEffect(() => {
     if (pokemonByType) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPokemonList({ pokemon: pokemonByType.pokemon.toSorted((a, b) => Number(a.pokemon_species_id) - Number(b.pokemon_species_id)) });
+      setPokemonList({
+        pokemon: filterPokemonByType(pokemonByType.pokemon, POKEMON_TYPES[type1], POKEMON_TYPES[type2]),
+      });
     }
-  }, [pokemonByType]);
+  }, [pokemonByType, type1, type2]);
 
   return (
     <Dialog.Root placement='center' motionPreset='slide-in-bottom' open={open} onEscapeKeyDown={onClose} onInteractOutside={onClose}>

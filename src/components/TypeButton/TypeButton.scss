@@ -15,10 +15,20 @@ $button-text-height: 1.25rem;
   color: variables.$white;
   text-shadow: 1px 1px 2px variables.$black;
   min-height: 3rem;
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease;
 
   &:hover {
     cursor: pointer;
+    transform: scale(1.02);
     filter: brightness(90%);
+  }
+
+  &:last-child {
+    grid-column: 1 / -1;
+    margin: auto;
+    min-width: 50%;
   }
 
   @include mixins.colorByType;
@@ -26,4 +36,5 @@ $button-text-height: 1.25rem;
 
 .typeButton_icon {
   height: $button-text-height;
+  filter: drop-shadow(1px 1px 2px variables.$black);
 }
