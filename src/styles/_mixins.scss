@@ -6,6 +6,29 @@
       background: $color;
     }
   }
+
+  &--any {
+    background: conic-gradient(
+      variables.$normal 0deg 20deg,
+      variables.$fighting 20deg 40deg,
+      variables.$flying 40deg 60deg,
+      variables.$poison 60deg 80deg,
+      variables.$ground 80deg 100deg,
+      variables.$rock 100deg 120deg,
+      variables.$bug 120deg 140deg,
+      variables.$ghost 140deg 160deg,
+      variables.$steel 160deg 180deg,
+      variables.$fire 180deg 200deg,
+      variables.$water 200deg 220deg,
+      variables.$grass 220deg 240deg,
+      variables.$electric 240deg 260deg,
+      variables.$psychic 260deg 280deg,
+      variables.$ice 280deg 300deg,
+      variables.$dragon 300deg 320deg,
+      variables.$dark 320deg 340deg,
+      variables.$fairy 340deg 360deg
+    );
+  }
 }
 
 @mixin colorByDualType {

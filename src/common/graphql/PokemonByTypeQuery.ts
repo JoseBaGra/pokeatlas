@@ -5,7 +5,7 @@ export interface PokemonByTypeData {
   pokemon: PokemonData[];
 }
 
-interface PokemonData {
+export interface PokemonData {
   id: string;
   is_default: boolean;
   name: string;

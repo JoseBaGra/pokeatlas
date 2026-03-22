@@ -17,7 +17,7 @@ export const POKEMON_TYPES = {
   '17': 'dark',
   '9': 'steel',
   '18': 'fairy',
-  // '19': 'stellar',
+  '19': 'any',
 } as const;
 
 export type PokemonType = keyof typeof POKEMON_TYPES;
