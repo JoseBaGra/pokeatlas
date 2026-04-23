@@ -2,15 +2,27 @@ import { useCurrentPokemonId } from '@/store/localStore';
 import { useQuery } from '@apollo/client/react';
 import TypeLabel from '../TypeLabel/TypeLabel';
 import { useEffect, useState } from 'react';
-import { getPokemonWithEvolutions, type PokemonWithEvolutions } from '@/common/graphql/PokemonQuery';
+import { DataPokemon, getPokemonWithEvolutions, type PokemonWithEvolutions } from '@/common/graphql/PokemonQuery';
 import { fixPokeApiName } from '@/common/textManipulation';
 import { kgToLbs, metersToFeetInches } from '@/common/conversions';
 import PokemonStatsTable from '../PokemonStatsTable/PokemonStatsTable';
 import './PokemonDescription.scss';
-import { HStack, Skeleton, Spinner, Table, VStack } from '@chakra-ui/react';
+import { Dialog, HStack, Skeleton, Spinner, Table, VStack } from '@chakra-ui/react';
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
 import { getPokemonStats } from '@/common/pokemon';
 import { useThemeStore } from '@/store/themeStore';
+
+const FALLBACK_POKEBALL = '/assets/balls/poke-ball.svg';
+const FALLBACK_ULTRABALL = '/assets/balls/ultra-ball.svg';
+
+const getSpriteUrls = (pokemon: DataPokemon) => {
+  const sprites = pokemon.pokemonsprites[0].sprites;
+  const artwork = sprites.other?.['official-artwork'];
+  return {
+    default: [artwork?.front_default ?? '', sprites.front_default ?? '', FALLBACK_POKEBALL].filter(Boolean),
+    shiny: [artwork?.front_shiny ?? '', sprites.front_shiny ?? '', FALLBACK_ULTRABALL].filter(Boolean),
+  };
+};
 
 type PokemonDescriptionSkeletonProps = {
   toggleSprite: () => void;
@@ -61,6 +73,17 @@ const PokemonDescription = () => {
   const currentPokemonId = useCurrentPokemonId();
   const theme = useThemeStore((state) => state.theme);
 
+  const [isShiny, setIsShiny] = useState(false);
+  const [isEnlarged, setIsEnlarged] = useState(false);
+
+  const { data, loading } = useQuery<PokemonWithEvolutions>(getPokemonWithEvolutions, {
+    variables: {
+      pokemonId: currentPokemonId,
+    },
+    skip: currentPokemonId === null,
+  });
+
+  const pokemon = data?.pokemon[0];
   const [pokemonStats, setPokemonStats] = useState({
     'hp': 0,
     'attack': 0,
@@ -69,13 +92,6 @@ const PokemonDescription = () => {
     'special-defense': 0,
     'speed': 0,
     'total': 0,
-  });
-  const [isShiny, setIsShiny] = useState(false);
-  const { data, loading } = useQuery<PokemonWithEvolutions>(getPokemonWithEvolutions, {
-    variables: {
-      pokemonId: currentPokemonId,
-    },
-    skip: currentPokemonId === null,
   });
 
   useEffect(() => {
@@ -94,70 +110,104 @@ const PokemonDescription = () => {
     return <PokemonDescriptionSkeleton toggleSprite={toggleSprite} isShiny={isShiny} theme={theme} />;
   }
 
+  if (!pokemon) return null;
+
+  const shinyIcon = isShiny ? '/assets/shiny.svg' : `/assets/shiny-off-${theme}.svg`;
+  const pokemonName = fixPokeApiName(pokemon.name ?? '');
+  const isPokemonMega = pokemon.name?.includes('mega');
+  const pokemonJapaneseName = pokemon.pokemonspecy?.pokemonspeciesnames?.[0]?.name;
+  const pokemonRomajiName = pokemon.pokemonspecy?.pokemonspeciesnames?.[1]?.name;
+  const heightM = (pokemon.height ?? 0) / 10;
+  const weightKg = (pokemon.weight ?? 0) / 10;
+  const primaryType = pokemon.pokemontypes[0].type.name;
+  const secondaryType = pokemon.pokemontypes[1]?.type.name ?? primaryType;
+  const { default: defaultUrls, shiny: shinyUrls } = getSpriteUrls(pokemon);
+  const activeUrls = isShiny ? shinyUrls : defaultUrls;
+
   return (
     <div className='pokemon-description-container'>
       <div className='pokemon-description-data'>
         <div className='pokemon-description-data-text'>
           <p className='pokemon-description-name'>
-            <span>{'#' + data?.pokemon[0].pokemon_species_id.toString().padStart(4, '0')}</span>
-            <span>{fixPokeApiName(data?.pokemon[0].name || '')}</span>
+            <span>{'#' + pokemon.pokemon_species_id.toString().padStart(4, '0')}</span>
+            <span>{pokemonName}</span>
           </p>
-          <p className='pokemon-description-name-japanese'>
-            {data?.pokemon[0].pokemonspecy?.pokemonspeciesnames?.[0]?.name && (
-              <span>{`${data?.pokemon[0]?.name?.includes('mega') ? 'メガ' : ''}${data?.pokemon[0].pokemonspecy?.pokemonspeciesnames?.[0]?.name || ''}`}</span>
-            )}
-            {data?.pokemon[0].pokemonspecy?.pokemonspeciesnames?.[1]?.name && (
-              <span className='pokemon-description-name-japanese-romanji'>{`(${data?.pokemon[0]?.name?.includes('mega') ? 'Mega ' : ''}${data?.pokemon[0].pokemonspecy?.pokemonspeciesnames?.[1]?.name || ''})`}</span>
-            )}
-          </p>
+          {pokemonJapaneseName && (
+            <p className='pokemon-description-name-japanese'>
+              <span>{`${isPokemonMega ? 'メガ' : ''}${pokemonJapaneseName}`}</span>
+              {pokemonRomajiName && (
+                <span className='pokemon-description-name-japanese-romanji'>{`(${isPokemonMega ? 'Mega ' : ''}${pokemonRomajiName})`}</span>
+              )}
+            </p>
+          )}
+
           <div className='pokemon-description-types'>
-            <TypeLabel text={data?.pokemon[0].pokemontypes[0].type.name || ''} />
-            {data?.pokemon[0].pokemontypes[1]?.type.name && <TypeLabel text={data?.pokemon[0].pokemontypes[1]?.type.name} />}
+            <TypeLabel text={primaryType} />
+            {secondaryType !== primaryType && <TypeLabel text={secondaryType} />}
           </div>
           <p>
-            Height: {(data?.pokemon[0].height ?? 0) / 10}m ({metersToFeetInches((data?.pokemon[0].height ?? 0) / 10)})
+            Height: {heightM}m ({metersToFeetInches(heightM)})
           </p>
           <p>
-            Weight: {(data?.pokemon[0].weight ?? 0) / 10}kg ({kgToLbs((data?.pokemon[0].weight ?? 0) / 10)}lbs)
+            Weight: {weightKg}kg ({kgToLbs(weightKg)}lbs)
           </p>
         </div>
-        <button className='pokemon-description-sprite-button' onClick={() => toggleSprite()}>
-          <img className='pokemon-description-sprite-shiny' src={isShiny ? '/assets/shiny.svg' : `/assets/shiny-off-${theme}.svg`} alt='shiny' />
-          <ImageWithMultipleFallback
-            srcList={[
-              data?.pokemon[0].pokemonsprites[0].sprites.other?.['official-artwork'].front_default ?? 'null1',
-              data?.pokemon[0].pokemonsprites[0].sprites.front_default ?? 'null2',
-              '/assets/balls/poke-ball.svg',
-            ]}
-            alt={`${fixPokeApiName(data?.pokemon[0].name || '')}`}
-            className={`pokemon-description-sprite-image ${isShiny ? 'hide' : ''}`}
-          />
-          <ImageWithMultipleFallback
-            srcList={[
-              data?.pokemon[0].pokemonsprites[0].sprites.other?.['official-artwork'].front_shiny ?? 'null1',
-              data?.pokemon[0].pokemonsprites[0].sprites.front_shiny ?? 'null2',
-              '/assets/balls/ultra-ball.svg',
-            ]}
-            alt={`${fixPokeApiName(data?.pokemon[0].name || '')} Shiny`}
-            className={`pokemon-description-sprite-image ${isShiny ? '' : 'hide'}`}
-          />
-        </button>
+
+        <div className='pokemon-description-sprite'>
+          <button className='pokemon-description-sprite-button' onClick={() => toggleSprite()}>
+            <img className='pokemon-description-sprite-shiny' src={shinyIcon} alt='shiny' />
+            <ImageWithMultipleFallback
+              srcList={defaultUrls}
+              alt={pokemonName}
+              className={`pokemon-description-sprite-image ${isShiny ? 'hide' : ''}`}
+            />
+            <ImageWithMultipleFallback
+              srcList={shinyUrls}
+              alt={`${pokemonName} Shiny`}
+              className={`pokemon-description-sprite-image ${isShiny ? '' : 'hide'}`}
+            />
+          </button>
+
+          <Dialog.Root
+            placement='center'
+            lazyMount
+            motionPreset='slide-in-bottom'
+            size='xl'
+            open={isEnlarged}
+            onOpenChange={(e) => setIsEnlarged(e.open)}
+          >
+            <Dialog.Trigger asChild>
+              <button className='pokemon-description-sprite-enlarge'>
+                <img src={`/assets/fa/magnifying-glass-${theme}.svg`} alt='magnifying glass icon' />
+              </button>
+            </Dialog.Trigger>
+
+            <Dialog.Backdrop />
+            <Dialog.Content className='pokemon-description-sprite-dialog' onClick={() => setIsEnlarged(false)}>
+              <Dialog.Body display='flex' justifyContent='center' p={6}>
+                <ImageWithMultipleFallback
+                  srcList={activeUrls}
+                  alt={`${pokemonName}${isShiny ? ' Shiny' : ''}`}
+                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                />
+              </Dialog.Body>
+            </Dialog.Content>
+          </Dialog.Root>
+        </div>
       </div>
+
       <div className='pokemon-description-stats'>
         <PokemonStatsTable pokemonStats={pokemonStats} />
       </div>
+
       <div className='pokemon-description-abilities'>
         <div className='pokemon-description-abilities-title'>
           Abilities:
-          <div
-            className={`pokemon-description-abilities-title-bottom pokemon-description-abilities-title-bottom--${
-              data?.pokemon[0].pokemontypes[0].type.name
-            }-${data?.pokemon[0].pokemontypes[1]?.type.name ?? data?.pokemon[0].pokemontypes[0].type.name}`}
-          />
+          <div className={`pokemon-description-abilities-title-bottom pokemon-description-abilities-title-bottom--${primaryType}-${secondaryType}`} />
         </div>
         <Table.Root>
           <Table.Body>
-            {data?.pokemon[0].pokemonabilities.map((ability) => (
+            {pokemon.pokemonabilities.map((ability) => (
               <Table.Row key={ability.ability.name}>
                 <Table.Cell>
                   {fixPokeApiName(ability.ability.name)}
