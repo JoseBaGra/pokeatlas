@@ -3098,7 +3098,7 @@ const pokemonWithId: PokemonWithIdType[] = [
   },
   {
     id: 774,
-    name: 'Minior Red Meteor',
+    name: 'Minior Meteor',
   },
   {
     id: 775,
@@ -4541,56 +4541,8 @@ const pokemonWithId: PokemonWithIdType[] = [
     name: 'Wishiwashi School',
   },
   {
-    id: 10130,
-    name: 'Minior Orange Meteor',
-  },
-  {
-    id: 10131,
-    name: 'Minior Yellow Meteor',
-  },
-  {
-    id: 10132,
-    name: 'Minior Green Meteor',
-  },
-  {
-    id: 10133,
-    name: 'Minior Blue Meteor',
-  },
-  {
-    id: 10134,
-    name: 'Minior Indigo Meteor',
-  },
-  {
-    id: 10135,
-    name: 'Minior Violet Meteor',
-  },
-  {
     id: 10136,
-    name: 'Minior Red',
-  },
-  {
-    id: 10137,
-    name: 'Minior Orange',
-  },
-  {
-    id: 10138,
-    name: 'Minior Yellow',
-  },
-  {
-    id: 10139,
-    name: 'Minior Green',
-  },
-  {
-    id: 10140,
-    name: 'Minior Blue',
-  },
-  {
-    id: 10141,
-    name: 'Minior Indigo',
-  },
-  {
-    id: 10142,
-    name: 'Minior Violet',
+    name: 'Minior',
   },
   {
     id: 10147,

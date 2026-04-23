@@ -135,6 +135,8 @@ const NAME_REPLACEMENTS: Record<string, string> = {
   'Diancie Mega': 'Mega Diancie',
 
   'Crabominable Mega': 'Mega Crabominable',
+  'Minior Red': 'Minior',
+  'Minior Red Meteor': 'Minior Meteor',
   'Golisopod Mega': 'Mega Golisopod',
   'Drampa Mega': 'Mega Drampa',
   'Magearna Mega': 'Mega Magearna',

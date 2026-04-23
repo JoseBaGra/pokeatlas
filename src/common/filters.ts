@@ -14,5 +14,12 @@ export const filterPokemonByType = (pokemonData: PokemonData[], type1: string, t
     }
   }
 
-  return newPokemonData.toSorted((a, b) => Number(a.pokemon_species_id) - Number(b.pokemon_species_id));
+  console.log(newPokemonData);
+
+  return newPokemonData.toSorted((a, b) => {
+    if (a.pokemon_species_id === b.pokemon_species_id) {
+      return Number(a.id) - Number(b.id); // order for megas and regionals forms after the original one
+    }
+    return Number(a.pokemon_species_id) - Number(b.pokemon_species_id);
+  });
 };

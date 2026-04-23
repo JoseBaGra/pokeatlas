@@ -1,3 +1,19 @@
+const miniorVariants = `
+  {id: {_neq: 10130}}
+  {id: {_neq: 10131}}
+  {id: {_neq: 10132}}
+  {id: {_neq: 10133}}
+  {id: {_neq: 10134}}
+  {id: {_neq: 10135}}
+  
+  {id: {_neq: 10137}}
+  {id: {_neq: 10138}}
+  {id: {_neq: 10139}}
+  {id: {_neq: 10140}}
+  {id: {_neq: 10141}}
+  {id: {_neq: 10142}}
+`; // since all color Miniors are the same, from 10130 to 10135 meteor, from 10137 to 10142 normal
+
 export const unwantedPokemon = `
   { name: { _nlike: "%-cap%" } }
   { name: { _nlike: "%-rock-star%" } }
@@ -27,4 +43,5 @@ export const unwantedPokemon = `
   { name: { _nlike: "%-small%" } }
   { name: { _nlike: "%-large%" } }
   { name: { _nlike: "%-super%" } }
-   `;
+  ${miniorVariants}
+`;
