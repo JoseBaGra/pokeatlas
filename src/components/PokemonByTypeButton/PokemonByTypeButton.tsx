@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocalStoreActions, usePokemonType1, usePokemonType2 } from '@/store/localStore';
 import { useQuery } from '@apollo/client/react';
 import { getPokemonByType, type PokemonByTypeData } from '@/common/graphql/PokemonByTypeQuery';
+import { getAllPokemon } from '@/common/graphql/AllPokemonQuery';
 import { POKEMON_TYPES } from '@/types/types';
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
 import { useRegisterChakraDialog } from '@/hooks/useRegisterChakraDialog';
@@ -16,10 +17,12 @@ const PokemonByTypeButton = () => {
   const { setCurrentPokemonId } = useLocalStoreActions();
   const [pokemonList, setPokemonList] = useState<PokemonByTypeData>();
 
-  const { data: pokemonByType } = useQuery<PokemonByTypeData>(getPokemonByType, {
+  const isBothAny = type1 === '19' && type2 === '19';
+  const { data: pokemonByType } = useQuery<PokemonByTypeData>(isBothAny ? getAllPokemon : getPokemonByType, {
     variables: {
-      type1,
-      type2: type2 === '19' ? type1 : type2, // 19 = any
+      // 19 = any
+      type1: type1 === '19' ? type2 : type1,
+      type2: type2 === '19' ? type1 : type2,
     },
     nextFetchPolicy: 'cache-first',
   });
@@ -43,12 +46,12 @@ const PokemonByTypeButton = () => {
   );
 
   useEffect(() => {
-    if (pokemonByType) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPokemonList({
-        pokemon: filterPokemonByType(pokemonByType.pokemon, POKEMON_TYPES[type1], POKEMON_TYPES[type2]),
-      });
-    }
+    if (!pokemonByType) return;
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPokemonList({
+      pokemon: filterPokemonByType(pokemonByType.pokemon, POKEMON_TYPES[type1], POKEMON_TYPES[type2]),
+    });
   }, [pokemonByType, type1, type2]);
 
   return (
@@ -69,26 +72,32 @@ const PokemonByTypeButton = () => {
             </Dialog.CloseTrigger>
           </Dialog.Header>
           <Dialog.Body>
-            {pokemonList?.pokemon.map((pokemon) => (
-              <Button
-                key={pokemon.id}
-                className={`pokemon-container pokemon-container--${pokemon.pokemontypes[0].type.name}-${
-                  pokemon.pokemontypes[1]?.type.name ?? pokemon.pokemontypes[0].type.name
-                }`}
-                onClick={() => handleClick(pokemon.id)}
-              >
-                <ImageWithMultipleFallback
-                  srcList={[
-                    pokemon.pokemonsprites[0].sprites.other['official-artwork'].front_default ?? 'null1',
-                    pokemon.pokemonsprites[0].sprites.front_default ?? 'null2',
-                    '/assets/balls/poke-ball.svg',
-                  ]}
-                  alt={`${fixPokeApiName(pokemon.name)}`}
-                  className='pokemon-image'
-                />
-                <span className='pokemon-name'>{fixPokeApiName(pokemon.name)}</span>
-              </Button>
-            ))}
+            {pokemonList?.pokemon.length === 0 ? (
+              <div className='pokemon-container pokemon-container--no-pokemon'>
+                <span className='pokemon-name'>No Pokémon</span>
+              </div>
+            ) : (
+              pokemonList?.pokemon.map((pokemon) => (
+                <Button
+                  key={pokemon.id}
+                  className={`pokemon-container pokemon-container--${pokemon.pokemontypes[0].type.name}-${
+                    pokemon.pokemontypes[1]?.type.name ?? pokemon.pokemontypes[0].type.name
+                  }`}
+                  onClick={() => handleClick(pokemon.id)}
+                >
+                  <ImageWithMultipleFallback
+                    srcList={[
+                      pokemon.pokemonsprites[0].sprites.other['official-artwork'].front_default ?? 'null1',
+                      pokemon.pokemonsprites[0].sprites.front_default ?? 'null2',
+                      '/assets/balls/poke-ball.svg',
+                    ]}
+                    alt={`${fixPokeApiName(pokemon.name)}`}
+                    className='pokemon-image'
+                  />
+                  <span className='pokemon-name'>{fixPokeApiName(pokemon.name)}</span>
+                </Button>
+              ))
+            )}
           </Dialog.Body>
         </Dialog.Content>
       </Dialog.Positioner>

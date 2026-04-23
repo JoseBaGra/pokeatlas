@@ -13,8 +13,8 @@ interface LocalStore {
 }
 
 const useLocalStore = create<LocalStore>((set) => ({
-  pokemonType1: '1',
-  pokemonType2: '1',
+  pokemonType1: `${Math.floor(Math.random() * 18) + 1}` as PokemonType,
+  pokemonType2: `${Math.floor(Math.random() * 18) + 1}` as PokemonType,
   currentPokemonId: null,
   actions: {
     setPokemonType1: (pokemonType1: PokemonType) => set({ pokemonType1 }),

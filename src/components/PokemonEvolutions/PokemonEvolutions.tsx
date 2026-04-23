@@ -151,19 +151,16 @@ const PokemonEvolutions = ({ tabs }: Props) => {
                   </p>
 
                   <div className='pokemon-evolution-image-stats-container'>
-                    {String(form.id) === String(currentPokemonId) ? (
-                      createFormImage(form)
-                    ) : (
-                      <button
-                        className='pokemon-evolution-button-image'
-                        onClick={() => {
-                          tabs.setValue('description');
-                          setCurrentPokemonId(form.id);
-                        }}
-                      >
-                        {createFormImage(form)}
-                      </button>
-                    )}
+                    <button
+                      className='pokemon-evolution-button-image'
+                      onClick={() => {
+                        tabs.setValue('description');
+                        if (form.id === currentPokemonId) return;
+                        setCurrentPokemonId(form.id);
+                      }}
+                    >
+                      {createFormImage(form)}
+                    </button>
 
                     <div className='pokemon-evolution-stats-container'>
                       <p className='pokemon-evolution-stat pokemon-evolution-stat--hp'>{form.stats.hp}</p>

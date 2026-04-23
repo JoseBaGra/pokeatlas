@@ -19,7 +19,7 @@ $button-text-height: 1.25rem;
   color: variables.$white;
 
   &--none {
-    background: linear-gradient(90deg, variables.$black 0%, variables.$dark-gray 100%);
+    background: linear-gradient(90deg, variables.$black 30%, variables.$dark-gray 70%);
     text-align: center;
   }
 

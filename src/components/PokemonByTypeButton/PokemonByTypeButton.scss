@@ -46,6 +46,23 @@ $image-width-height: 2.5rem;
   &:not(:last-child) {
     margin-bottom: 0.5rem;
   }
+
+  &--no-pokemon {
+    background-color: transparent;
+
+    &::before {
+      content: none;
+    }
+
+    span {
+      margin: auto;
+    }
+
+    &:hover {
+      cursor: default;
+      filter: none;
+    }
+  }
 }
 
 .pokemon-image {
