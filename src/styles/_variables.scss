@@ -64,7 +64,7 @@ $type-colors: (
   dark: $dark,
   steel: $steel,
   fairy: $fairy,
-  any: var(--ctp-text),
+  any: rgba(0, 0, 0, 0.2),
 );
 
 $stat-hp: #69dc12;
