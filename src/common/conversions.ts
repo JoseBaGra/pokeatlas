@@ -1,17 +1,10 @@
 export const metersToFeetInches = (meters: number): string => {
-  const totalFeet = meters * 3.28084;
-  let feet = Math.floor(totalFeet);
-  const remainingFeet = totalFeet - feet;
-  let inches = Math.round(remainingFeet * 12);
-
-  if (inches === 12) {
-    feet += 1;
-    inches = 0;
-  }
+  const totalInches = Math.round(meters * 39.3701);
+  const feet = Math.floor(totalInches / 12);
+  const inches = totalInches % 12;
 
   return `${feet}' ${inches}"`;
 };
 export const kgToLbs = (kilograms: number): string => {
-  const pounds = kilograms * 2.20462;
-  return pounds.toFixed(2);
+  return (kilograms * 2.20462).toFixed(2);
 };

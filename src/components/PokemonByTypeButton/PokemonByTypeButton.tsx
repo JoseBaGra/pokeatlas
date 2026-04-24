@@ -11,18 +11,21 @@ import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMul
 import { useRegisterChakraDialog } from '@/hooks/useRegisterChakraDialog';
 import { filterPokemonByType } from '@/common/filters';
 
+const FALLBACK_POKEBALL = '/assets/balls/poke-ball.svg';
+const ANY_TYPE_ID = '19';
+
 const PokemonByTypeButton = () => {
   const type1 = usePokemonType1();
   const type2 = usePokemonType2();
   const { setCurrentPokemonId } = useLocalStoreActions();
   const [pokemonList, setPokemonList] = useState<PokemonByTypeData>();
 
-  const isBothAny = type1 === '19' && type2 === '19';
+  const isBothAny = type1 === ANY_TYPE_ID && type2 === ANY_TYPE_ID;
   const { data: pokemonByType } = useQuery<PokemonByTypeData>(isBothAny ? getAllPokemon : getPokemonByType, {
     variables: {
       // 19 = any
-      type1: type1 === '19' ? type2 : type1,
-      type2: type2 === '19' ? type1 : type2,
+      type1: type1 === ANY_TYPE_ID ? type2 : type1,
+      type2: type2 === ANY_TYPE_ID ? type1 : type2,
     },
     nextFetchPolicy: 'cache-first',
   });
@@ -89,9 +92,9 @@ const PokemonByTypeButton = () => {
                     srcList={[
                       pokemon.pokemonsprites[0].sprites.other['official-artwork'].front_default ?? 'null1',
                       pokemon.pokemonsprites[0].sprites.front_default ?? 'null2',
-                      '/assets/balls/poke-ball.svg',
+                      FALLBACK_POKEBALL,
                     ]}
-                    alt={`${fixPokeApiName(pokemon.name)}`}
+                    alt={fixPokeApiName(pokemon.name)}
                     className='pokemon-image'
                   />
                   <span className='pokemon-name'>{fixPokeApiName(pokemon.name)}</span>

@@ -2,24 +2,24 @@ import type { Pokemonevolution, Pokemonstat } from '@/common/graphql/PokemonQuer
 import { kebabToCapitalized } from './textManipulation';
 
 export const getPokemonStats = (pokemonStats: Pokemonstat[]) => {
-  let stats = { 'hp': 0, 'attack': 0, 'defense': 0, 'special-attack': 0, 'special-defense': 0, 'speed': 0, 'total': 0 };
+  const stats = { 'hp': 0, 'attack': 0, 'defense': 0, 'special-attack': 0, 'special-defense': 0, 'speed': 0, 'total': 0 };
   let total = 0;
   pokemonStats.forEach((stat) => {
+    stats[stat.stat.name as keyof typeof stats] = stat.base_stat;
     total += stat.base_stat;
-    stats = { ...stats, [stat.stat.name]: stat.base_stat, total: total };
   });
-  return stats;
+  return { ...stats, total };
 };
 
-const evolutionMethodExceptions = new Map([
+const EVOLUTION_METHOD_EXCEPTIONS = new Map([
   // Eeveelutions
   ['Espeon', ['Level up with high friendship at day']],
   ['Umbreon', ['Level up with high friendship at night']],
   ['Leafeon', ['Level up near Moss Rock', 'Use Leaf Stone']],
   ['Glaceon', ['Level up near Ice Rock', 'Use Ice Stone']],
   ['Sylveon', ['Level up with high friendship and a Fairy-type move']],
-  // Megas
 
+  // Megas
   ['Mega Venusaur', ['Holding Venusaurite']],
   ['Mega Charizard X', ['Holding Charizardite X']],
   ['Mega Charizard Y', ['Holding Charizardite Y']],
@@ -224,51 +224,37 @@ const evolutionMethodExceptions = new Map([
   ['Hydrapple', ['Level up Dipplin knowing Dragon Cheer']],
 ]);
 
+const GENDER_SUFFIX: Record<number, string> = { 1: ' Female only', 2: ' Male only' };
+
 export const getPokemonEvolutionMethod = (pokemonForm: string, evolution: Pokemonevolution): string[] => {
-  const evolutionTrigger = evolution?.evolutiontrigger;
-
-  if (evolutionMethodExceptions.has(pokemonForm)) {
-    return evolutionMethodExceptions.get(pokemonForm) ?? [];
+  if (EVOLUTION_METHOD_EXCEPTIONS.has(pokemonForm)) {
+    return EVOLUTION_METHOD_EXCEPTIONS.get(pokemonForm) ?? [];
   }
 
-  if (evolutionTrigger?.name === 'level-up') {
-    const minLevel = evolution?.min_level;
-    const minHappiness = evolution?.min_happiness;
-    const move = evolution?.move;
-    const timeOfDay = evolution?.time_of_day;
-    const genderId = evolution?.gender_id;
+  const trigger = evolution?.evolutiontrigger?.name;
+  const genderId = evolution?.gender_id;
+  const genderSuffix = genderId ? (GENDER_SUFFIX[genderId] ?? '') : '';
 
-    const evolutionText = [
+  if (trigger === 'level-up') {
+    const parts = [
       'Level',
-      minLevel ? ` ${minLevel}` : '',
-      minHappiness ? ' up with high friendship' : '',
-      move ? ` up knowing ${kebabToCapitalized(move?.name)}` : '',
-      timeOfDay ? ` at ${timeOfDay}` : '',
-      genderId === 1 ? ' Female only' : genderId === 2 ? ' Male only' : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
-
-    return [evolutionText.trim()];
+      evolution.min_level ? ` ${evolution.min_level}` : '',
+      evolution.min_happiness ? ' up with high friendship' : '',
+      evolution.move ? ` up knowing ${kebabToCapitalized(evolution.move.name)}` : '',
+      evolution.time_of_day ? ` at ${evolution.time_of_day}` : '',
+      genderSuffix,
+    ];
+    return [parts.filter(Boolean).join('').trim()];
   }
 
-  if (evolutionTrigger?.name === 'trade') {
+  if (trigger === 'trade') {
     const item = evolution?.item;
-
-    const evolutionText = ['Trade', item ? ` with ${kebabToCapitalized(item?.name)}` : ''].filter(Boolean).join(' ');
-
-    return [evolutionText.trim()];
+    return [['Trade', item ? ` with ${kebabToCapitalized(item.name)}` : ''].filter(Boolean).join('').trim()];
   }
 
-  if (evolutionTrigger?.name === 'use-item') {
+  if (trigger === 'use-item') {
     const item = evolution?.item;
-    const genderId = evolution?.gender_id;
-
-    const evolutionText = [`Use ${kebabToCapitalized(item?.name)}`, genderId === 1 ? ' Female only' : genderId === 2 ? ' Male only' : '']
-      .filter(Boolean)
-      .join(' ');
-
-    return [evolutionText.trim()];
+    return [`Use ${kebabToCapitalized(item?.name)}${genderSuffix}`.trim()];
   }
 
   return [''];
