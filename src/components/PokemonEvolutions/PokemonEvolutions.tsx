@@ -15,19 +15,9 @@ import type { pokemonStats } from '../PokemonStatsTable/PokemonStatsTable';
 import { getPokemonEvolutionMethod, getPokemonStats } from '@/common/pokemon';
 import { useTabs } from '@chakra-ui/react';
 
-interface PokemonEvolutions {
-  [key: string]: Forms[];
-}
-interface Forms {
-  id: string;
-  name: string;
-  types: Pokemontype[];
-  stats: pokemonStats;
-  sprites: Sprites;
-  evolution: Pokemonevolution;
-}
+const FALLBACK_POKEBALL = '/assets/balls/poke-ball.svg';
 
-const pokebabyId = new Set([
+const BABY_POKEMON_IDS = new Set([
   172, // Pichu
   173, // Clefa
   174, // Igglybuff
@@ -49,72 +39,90 @@ const pokebabyId = new Set([
   848, // Toxel
 ]);
 
+const STAT_DEFINITIONS = [
+  { key: 'hp', label: 'HP' },
+  { key: 'attack', label: 'ATK' },
+  { key: 'special-attack', label: 'S.ATK' },
+  { key: 'defense', label: 'DEF' },
+  { key: 'special-defense', label: 'S.DEF' },
+  { key: 'speed', label: 'Speed' },
+  { key: 'total', label: 'TOTAL' },
+] as const;
+
+interface Forms {
+  id: string;
+  name: string;
+  types: Pokemontype[];
+  stats: pokemonStats;
+  sprites: Sprites;
+  evolution: Pokemonevolution;
+}
+
+interface PokemonEvolutions {
+  [key: string]: Forms[];
+}
+
 type Props = {
   tabs: ReturnType<typeof useTabs>;
+};
+
+const buildEvolutions = (data: PokemonWithEvolutions): PokemonEvolutions => {
+  const evolutions = {} as PokemonEvolutions;
+
+  data.pokemon[0].pokemonspecy.evolutionchain.pokemonspecies.forEach((evolution) => {
+    const forms: Forms[] = [];
+    let timesSkipped = 0;
+
+    evolution.pokemons.forEach((form, index) => {
+      if (form.pokemonforms.length === 0) {
+        timesSkipped++;
+        return;
+      }
+
+      const { pokemon, name } = form.pokemonforms[0];
+      forms.push({
+        id: String(pokemon.id),
+        name: fixPokeApiName(name),
+        types: pokemon.pokemontypes,
+        stats: getPokemonStats(pokemon.pokemonstats),
+        sprites: pokemon.pokemonsprites[0]?.sprites,
+        evolution: evolution.pokemonevolutions[index - timesSkipped] ?? evolution.pokemonevolutions[0],
+      });
+    });
+
+    const parentId = evolution.evolves_from_species_id ?? 0;
+    const isBaby = BABY_POKEMON_IDS.has(evolution.evolves_from_species_id as number);
+    const groupKey = isBaby ? 1 : parentId;
+
+    evolutions[groupKey] = evolutions[groupKey] ? [...evolutions[groupKey], ...forms] : forms;
+  });
+
+  return evolutions;
 };
 
 const PokemonEvolutions = ({ tabs }: Props) => {
   const currentPokemonId = useCurrentPokemonId();
   const { setCurrentPokemonId } = useLocalStoreActions();
+  const [evolutions, setEvolutions] = useState<PokemonEvolutions>({});
+
   const { data, loading } = useQuery<PokemonWithEvolutions>(getPokemonWithEvolutions, {
     variables: {
       pokemonId: currentPokemonId,
     },
     skip: currentPokemonId === null,
   });
-  const [evolutions, setEvolutions] = useState<PokemonEvolutions>({});
 
   useEffect(() => {
-    if (data) {
-      // parse all evolutions and put them in an array with an array with all the forms of each evolution
-      const evolutions = {} as PokemonEvolutions;
-      data.pokemon[0].pokemonspecy.evolutionchain.pokemonspecies.forEach((evolution) => {
-        const evolutionForms: Forms[] = [];
-        let timesSkipped = 0;
-        evolution.pokemons.forEach((form, evolutionFormIndex) => {
-          if (form.pokemonforms.length > 0) {
-            evolutionForms.push({
-              id: String(form.pokemonforms[0].pokemon.id),
-              name: fixPokeApiName(form.pokemonforms[0].name),
-              types: form.pokemonforms[0].pokemon.pokemontypes,
-              stats: getPokemonStats(form.pokemonforms[0].pokemon.pokemonstats),
-              sprites: form.pokemonforms[0].pokemon.pokemonsprites[0]?.sprites,
-              evolution: evolution.pokemonevolutions[evolutionFormIndex - timesSkipped] ?? evolution.pokemonevolutions[0],
-            });
-          } else {
-            timesSkipped++;
-          }
-        });
-
-        if (evolutions[evolution.evolves_from_species_id ?? 0] === undefined) {
-          if (pokebabyId.has(evolution.evolves_from_species_id as number)) {
-            if (evolutions[1]) {
-              evolutions[1] = [...evolutions[1], ...evolutionForms] as Forms[];
-              return;
-            }
-            evolutions[1] = evolutionForms;
-            return;
-          }
-          evolutions[evolution.evolves_from_species_id ?? 0] = evolutionForms;
-          return;
-        }
-
-        evolutions[evolution.evolves_from_species_id ?? 0] = [...evolutions[evolution.evolves_from_species_id ?? 0], ...evolutionForms] as Forms[];
-      });
-
-      setEvolutions(evolutions);
-    }
+    if (!data) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setEvolutions(buildEvolutions(data));
   }, [data]);
 
   const createFormImage = (form: Forms) => {
     return (
       <ImageWithMultipleFallback
         className='pokemon-evolution-image'
-        srcList={[
-          form.sprites?.other?.['official-artwork']?.front_default ?? 'null1',
-          form.sprites?.front_default ?? 'null2',
-          '/assets/balls/poke-ball.svg',
-        ]}
+        srcList={[form.sprites?.other?.['official-artwork']?.front_default ?? 'null1', form.sprites?.front_default ?? 'null2', FALLBACK_POKEBALL]}
         alt={form.name}
       />
     );
@@ -131,13 +139,11 @@ const PokemonEvolutions = ({ tabs }: Props) => {
   return (
     <div className='pokemon-evolution-container'>
       <div className='pokemon-evolution-stats-definition-container'>
-        <p className='pokemon-evolution-stat-definition pokemon-evolution-stat-definition--hp'> HP</p>
-        <p className='pokemon-evolution-stat-definition pokemon-evolution-stat-definition--attack'>ATK</p>
-        <p className='pokemon-evolution-stat-definition pokemon-evolution-stat-definition--special-attack'>S.ATK</p>
-        <p className='pokemon-evolution-stat-definition pokemon-evolution-stat-definition--defense'>DEF</p>
-        <p className='pokemon-evolution-stat-definition pokemon-evolution-stat-definition--special-defense'>S.DEF</p>
-        <p className='pokemon-evolution-stat-definition pokemon-evolution-stat-definition--speed'>Speed</p>
-        <p className='pokemon-evolution-stat-definition pokemon-evolution-stat-definition--total'>TOTAL</p>
+        {STAT_DEFINITIONS.map(({ key, label }) => (
+          <p key={key} className={`pokemon-evolution-stat-definition pokemon-evolution-stat-definition--${key}`}>
+            {label}
+          </p>
+        ))}
       </div>
       <div className='pokemon-evolution-group-container'>
         {Object.keys(evolutions).map((evolutionKey: string) => {
@@ -163,15 +169,14 @@ const PokemonEvolutions = ({ tabs }: Props) => {
                     </button>
 
                     <div className='pokemon-evolution-stats-container'>
-                      <p className='pokemon-evolution-stat pokemon-evolution-stat--hp'>{form.stats.hp}</p>
-                      <p className='pokemon-evolution-stat pokemon-evolution-stat--attack'>{form.stats.attack}</p>
-                      <p className='pokemon-evolution-stat pokemon-evolution-stat--special-attack'>{form.stats['special-attack']}</p>
-                      <p className='pokemon-evolution-stat pokemon-evolution-stat--defense'>{form.stats.defense}</p>
-                      <p className='pokemon-evolution-stat pokemon-evolution-stat--special-defense'>{form.stats['special-defense']}</p>
-                      <p className='pokemon-evolution-stat pokemon-evolution-stat--speed'>{form.stats.speed}</p>
-                      <p className='pokemon-evolution-stat pokemon-evolution-stat--total'>{form.stats.total}</p>
+                      {STAT_DEFINITIONS.map(({ key }) => (
+                        <p key={key} className={`pokemon-evolution-stat pokemon-evolution-stat--${key}`}>
+                          {form.stats[key]}
+                        </p>
+                      ))}
                     </div>
                   </div>
+
                   <div className='pokemon-evolution-types-method-container'>
                     <div className='pokemon-evolution-types-container'>
                       {form.types?.map((type) => (
