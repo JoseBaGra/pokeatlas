@@ -20,8 +20,8 @@ function App() {
         <img src='/favicon.svg' alt='app icon' className='c' />
         <span className='d'>Press back again to exit</span>
       </div>,
-      { toastId: 'back-exit-toast' }
-    )
+      { toastId: 'back-exit-toast' },
+    ),
   );
 
   return (
