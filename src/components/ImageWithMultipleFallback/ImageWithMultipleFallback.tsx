@@ -1,48 +1,114 @@
 import { Spinner } from '@chakra-ui/react';
 import { useEffect, useState, useCallback, useRef } from 'react';
+import { getCachedImage, redownloadImage, DEFAULT_MIN_TTL_MS, DEFAULT_QUALITY, type CacheOptions } from '@/common/imageCache';
 
 type Props = {
   srcList: string[];
   alt: string;
-} & React.ImgHTMLAttributes<HTMLImageElement>;
+  autoRefresh?: boolean;
+} & CacheOptions &
+  React.ImgHTMLAttributes<HTMLImageElement>;
 
-const ImageWithMultipleFallback = ({ srcList, alt, ...props }: Props) => {
-  // Track which image index we're currently trying
+const ImageWithMultipleFallback = ({
+  srcList,
+  alt,
+  autoRefresh = false,
+  quality = DEFAULT_QUALITY,
+  minTtlMs = DEFAULT_MIN_TTL_MS,
+  ...props
+}: Props) => {
+  // Resolved Object URLs for each entry in srcList (null = not yet resolved)
+  const [resolvedSrcs, setResolvedSrcs] = useState<(string | null)[]>([]);
+
+  // Which resolved URL we are currently trying
   const [currentIndex, setCurrentIndex] = useState(0);
-  // Track loading state
+
   const [isLoading, setIsLoading] = useState(true);
-  // Track if all images have failed
   const [hasError, setHasError] = useState(false);
 
-  // Use ref to track previous srcList for comparison
+  // Track previous srcList to detect real changes
   const prevSrcListRef = useRef<string[]>(srcList);
 
-  useEffect(() => {
-    // Only reset if srcList has actually changed (deep comparison)
-    const hasSrcListChanged = srcList.length !== prevSrcListRef.current.length || srcList.some((src, index) => src !== prevSrcListRef.current[index]);
+  // Hold Object URLs we created so we can revoke them on cleanup
+  const objectUrlsRef = useRef<string[]>([]);
 
-    if (hasSrcListChanged) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCurrentIndex(0);
-      setIsLoading(true);
-      setHasError(false);
-      prevSrcListRef.current = srcList;
-    }
+  const revokeAll = (): void => {
+    objectUrlsRef.current.forEach(URL.revokeObjectURL);
+    objectUrlsRef.current = [];
+  };
+
+  // resolve all srcList entries through the cache
+  useEffect(() => {
+    const hasSrcListChanged = srcList.length !== prevSrcListRef.current.length || srcList.some((src, i) => src !== prevSrcListRef.current[i]);
+
+    if (!hasSrcListChanged && resolvedSrcs.length > 0) return;
+
+    prevSrcListRef.current = srcList;
+
+    // Reset state for the new list
+    setCurrentIndex(0);
+    setIsLoading(true);
+    setHasError(false);
+    setResolvedSrcs([]);
+    revokeAll();
+
+    let cancelled = false;
+
+    const resolveAll = async (): Promise<void> => {
+      const resolved = await Promise.all(
+        srcList.map(async (url): Promise<string | null> => {
+          try {
+            // Each URL is individually cached — a failure on one doesn't
+            // prevent the others from resolving.
+            const objectUrl = autoRefresh ? (await redownloadImage(url, { quality, minTtlMs })).objectUrl : await getCachedImage(url, { quality });
+
+            return objectUrl;
+          } catch {
+            // Cache/network failure for this URL — return null so the
+            // fallback logic can skip it and try the next one.
+            return null;
+          }
+        }),
+      );
+
+      if (cancelled) {
+        // Component unmounted while we were resolving — revoke any URLs we
+        // created to avoid leaking object URLs.
+        resolved.forEach((u) => {
+          if (u !== null) URL.revokeObjectURL(u);
+        });
+        return;
+      }
+
+      objectUrlsRef.current = resolved.filter((u): u is string => u !== null);
+      setResolvedSrcs(resolved);
+    };
+
+    void resolveAll();
+
+    return () => {
+      cancelled = true;
+      revokeAll();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [srcList]);
 
   const handleImageError = useCallback(() => {
-    // If there are more images to try
-    if (currentIndex < srcList.length - 1) {
-      const nextIndex = currentIndex + 1;
+    // Walk forward through resolvedSrcs until we find a non-null entry
+    let nextIndex = currentIndex + 1;
+    while (nextIndex < resolvedSrcs.length && resolvedSrcs[nextIndex] === null) {
+      nextIndex++;
+    }
+
+    if (nextIndex < resolvedSrcs.length) {
       setIsLoading(true);
       setCurrentIndex(nextIndex);
     } else {
-      // All images have failed
       setIsLoading(false);
       setHasError(true);
       console.warn('All image sources failed to load:', srcList);
     }
-  }, [currentIndex, srcList]);
+  }, [currentIndex, resolvedSrcs, srcList]);
 
   const handleImageLoad = useCallback(() => {
     setIsLoading(false);
@@ -63,30 +129,32 @@ const ImageWithMultipleFallback = ({ srcList, alt, ...props }: Props) => {
     );
   }
 
+  const currentSrc = resolvedSrcs[currentIndex] ?? null;
+
   return (
     <div
       {...props}
       style={{
         position: 'relative',
-
         width: props.width,
         height: props.height,
       }}
     >
-      <img
-        src={srcList[currentIndex]}
-        alt={alt}
-        onError={handleImageError}
-        onLoad={handleImageLoad}
-        style={{
-          display: 'block',
-          width: '100%',
-          height: '100%',
-          opacity: isLoading ? 0 : 1,
-          transition: 'opacity 0.2s ease-in-out',
-        }}
-      />
-
+      {currentSrc !== null && (
+        <img
+          src={currentSrc}
+          alt={alt}
+          onError={handleImageError}
+          onLoad={handleImageLoad}
+          style={{
+            display: 'block',
+            width: '100%',
+            height: '100%',
+            opacity: isLoading ? 0 : 1,
+            transition: 'opacity 0.2s ease-in-out',
+          }}
+        />
+      )}
       {isLoading && (
         <div
           style={{
