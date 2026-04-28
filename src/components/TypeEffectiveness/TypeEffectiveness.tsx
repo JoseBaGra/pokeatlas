@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import './TypeEffectiveness.scss';
 import { useQuery } from '@apollo/client/react';
 import { usePokemonType1, usePokemonType2 } from '@/store/localStore';
-import { getTypeEffectiveness, type TypeEffectivenessData } from './TypeEffectivenessQuery';
+import { getTypeEffectiveness, type TypeEffectivenessData } from '@/common/graphql/TypeEffectivenessQuery';
 import { capitalizeFirstLetter } from '@/common/textManipulation';
 
 const FRACTIONS = {
@@ -78,7 +78,7 @@ const TypeEffectiveness = () => {
         items.map((type) => (
           <List.Item key={type} className={`type-color type-color--${type}`}>
             <List.Indicator>{getIndicator(type)}</List.Indicator>
-            {capitalizeFirstLetter(type)}
+            <span>{capitalizeFirstLetter(type)}</span>
             {getSuffix?.(type)}
           </List.Item>
         ))

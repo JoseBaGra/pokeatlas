@@ -1,5 +1,13 @@
 @use './variables';
 
+@mixin dropShadow {
+  img.typeButton_icon,
+  img.type-label_icon,
+  span {
+    filter: drop-shadow(1px 1px 2px variables.$darker-gray);
+  }
+}
+
 @mixin allTypesConicGradient {
   background: conic-gradient(
     variables.$normal 0deg 20deg,
@@ -27,6 +35,8 @@
   @each $type, $color in variables.$type-colors {
     &--#{$type} {
       background: $color;
+
+      @include dropShadow;
     }
   }
 
@@ -51,6 +61,8 @@
           left: 0;
           z-index: -1;
         }
+
+        @include dropShadow;
       }
     }
   }
