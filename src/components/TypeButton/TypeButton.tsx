@@ -11,7 +11,7 @@ const TypeButton = React.forwardRef<HTMLButtonElement, Props>(({ text, ...props 
   return (
     <Button {...props} ref={ref} className={`typeButton typeButton--${text}`} variant='outline' size='sm'>
       <img className='typeButton_icon' src={`/assets/types/${text === 'any' ? 'stellar' : text}.svg`} alt={`type icon`} />
-      {capitalizeFirstLetter(text)}
+      <span>{capitalizeFirstLetter(text)}</span>
     </Button>
   );
 });
