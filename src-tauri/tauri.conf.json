@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "PokeAtlas",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "identifier": "com.pokeatlas.pokeatlas",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -12,9 +12,10 @@
   "app": {
     "windows": [
       {
-        "title": "pokeatlas",
-        "width": 800,
-        "height": 600
+        "title": "PokeAtlas",
+        "width": 540,
+        "height": 960,
+        "center": true
       }
     ],
     "security": {
