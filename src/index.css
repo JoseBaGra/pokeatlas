@@ -75,3 +75,24 @@
   height: 100%;
   overflow: hidden;
 }
+
+/* Scrollbar fix for Windows App */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ctp-overlay0) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 3px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--ctp-overlay0);
+  border-radius: 999px;
+  transition: background 0.2s;
+}
