@@ -1,4 +1,7 @@
-# PokeAtlas
+<h1 style="display: flex; align-items: center; gap: 15px;">
+  <img src="app-icon.png" width="50" style="margin: -20px; vertical-align: middle;" alt="App Icon"> 
+  PokeAtlas
+</h1>
 
 > A Pokémon explorer for Android — search, browse, and dive deep into every Pokémon ever made.
 
@@ -76,6 +79,12 @@ pnpm tauri android dev
 
 ```bash
 pnpm tauri android build
+```
+
+### Build for Windows
+
+```bash
+pnpm tauri build --target x86_64-pc-windows-gnu --no-bundle
 ```
 
 ---
