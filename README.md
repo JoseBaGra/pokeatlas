@@ -1,4 +1,7 @@
-# PokeAtlas
+<h1 style="display: flex; align-items: center; gap: 15px;">
+  <img src="app-icon.png" width="50" style="margin: -20px; vertical-align: middle;" alt="App Icon"> 
+  PokeAtlas
+</h1>
 
 > A Pokémon explorer for Android — search, browse, and dive deep into every Pokémon ever made.
 
@@ -78,17 +81,11 @@ pnpm tauri android dev
 pnpm tauri android build
 ```
 
-#### Android release signing
+### Build for Windows
 
-The Android Gradle build reads release-signing settings from a `.env` file in the repository root. Create that file with the values for your own keystore:
-
-```dotenv
-ANDROID_KEYSTORE_FILE=/absolute/path/to/your/upload-keystore.jks
-ANDROID_KEYSTORE_PASSWORD=your-keystore-password
-ANDROID_KEY_ALIAS=your-key-alias
+```bash
+pnpm tauri build --target x86_64-pc-windows-gnu --no-bundle
 ```
-
-The keystore password is also used as the key password. Keep `.env` local; it is ignored by Git and must not be committed. Debug builds do not require these settings, but release builds do.
 
 ---
 
