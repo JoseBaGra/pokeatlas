@@ -108,7 +108,7 @@ const EVOLUTION_METHOD_EXCEPTIONS = new Map([
   ['Mega Barbaracle', ['Holding Barbaracite']],
   ['Mega Dragalge', ['Holding Dragalgite']],
   ['Mega Hawlucha', ['Holding Hawluchanite']],
-  ['Mega Zygarde', ['Holding Zygardite']],
+  ['Mega Zygarde', ['Zygarde Complete holding Zygardite']],
   ['Mega Diancie', ['Holding Diancite']],
 
   ['Mega Crabominable', ['Holding Crabominite']],
@@ -171,6 +171,7 @@ const EVOLUTION_METHOD_EXCEPTIONS = new Map([
   ['Goodra', ['Level 50 during rain']],
   ['Malamar', ['Level 30 while holding game system upside-down']],
   // Alola
+  ['Zygarde Complete', ['Power Construct with HP < 50%']],
   ['Raichu Alola', ['Use Thunder Stone in Alola']],
   ['Exeggutor Alola', ['Use Leaf Stone in Alola']],
   ['Marowak Alola', ['Level 28 at night in Alola']],

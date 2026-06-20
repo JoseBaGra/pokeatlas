@@ -7,6 +7,7 @@ import {
   type PokemonWithEvolutions,
   type Sprites,
 } from '@/common/graphql/PokemonQuery';
+import { CUSTOM_ORDER } from '@/common/filters';
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
 import { capitalizeFirstLetter, fixPokeApiName } from '@/common/textManipulation';
 import { useCurrentPokemonId, useLocalStoreActions } from '@/store/localStore';
@@ -70,10 +71,19 @@ const buildEvolutions = (data: PokemonWithEvolutions): PokemonEvolutions => {
   const evolutions = {} as PokemonEvolutions;
 
   data.pokemon[0].pokemonspecy.evolutionchain.pokemonspecies.forEach((evolution) => {
+    const newPokemonOrder = evolution.pokemons.toSorted((pokemon1, pokemon2) => {
+      const pokemon1Form = pokemon1.pokemonforms[0];
+      const pokemon2Form = pokemon2.pokemonforms[0];
+      return (
+        (CUSTOM_ORDER[pokemon1Form.name as keyof typeof CUSTOM_ORDER] ?? pokemon1Form.id) -
+        (CUSTOM_ORDER[pokemon2Form.name as keyof typeof CUSTOM_ORDER] ?? pokemon2Form.id)
+      );
+    });
+
     const forms: Forms[] = [];
     let timesSkipped = 0;
 
-    evolution.pokemons.forEach((form, index) => {
+    newPokemonOrder.forEach((form, index) => {
       if (form.pokemonforms.length === 0) {
         timesSkipped++;
         return;
