@@ -16,6 +16,8 @@ const NAME_REPLACEMENTS: Record<string, string> = {
   'Mime Jr': 'Mr. Mime',
   'Mr Mime': 'Mr. Mime',
   'Porygon Z': 'Porygon-Z',
+  'Deerling Spring': 'Deerling',
+  'Sawsbuck Spring': 'Sawsbuck',
   'Zen': 'Zen Mode',
   'Kyurem Black': 'Black Kyurem',
   'Kyurem White': 'White Kyurem',

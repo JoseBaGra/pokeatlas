@@ -23,7 +23,7 @@ function PokemonSearch() {
           threshold: 0.5,
           minMatchCharLength: 2,
           findAllMatches: false,
-          distance: 0,
+          ignoreLocation: true,
         }}
         maxResults={5}
         onSelect={handleOnSelect}

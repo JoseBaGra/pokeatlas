@@ -2877,6 +2877,14 @@ const pokemonWithId: PokemonWithIdType[] = [
     name: 'Zygarde 50',
   },
   {
+    id: 10181,
+    name: 'Zygarde 10',
+  },
+  {
+    id: 10120,
+    name: 'Zygarde Complete',
+  },
+  {
     id: 719,
     name: 'Diancie',
   },
@@ -3701,6 +3709,10 @@ const pokemonWithId: PokemonWithIdType[] = [
     name: 'Tandemaus',
   },
   {
+    id: 10257,
+    name: 'Maushold Family Of Three',
+  },
+  {
     id: 925,
     name: 'Maushold Family Of Four',
   },
@@ -4517,10 +4529,6 @@ const pokemonWithId: PokemonWithIdType[] = [
     name: 'Greninja Ash',
   },
   {
-    id: 10120,
-    name: 'Zygarde Complete',
-  },
-  {
     id: 10123,
     name: 'Oricorio Pom Pom',
   },
@@ -4643,10 +4651,6 @@ const pokemonWithId: PokemonWithIdType[] = [
   {
     id: 10180,
     name: 'Stunfisk Galar',
-  },
-  {
-    id: 10181,
-    name: 'Zygarde 10',
   },
   {
     id: 10184,
@@ -4799,10 +4803,6 @@ const pokemonWithId: PokemonWithIdType[] = [
   {
     id: 10256,
     name: 'Palafin Hero',
-  },
-  {
-    id: 10257,
-    name: 'Maushold Family Of Three',
   },
   {
     id: 10258,
