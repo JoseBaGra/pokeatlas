@@ -1,6 +1,6 @@
-<h1 style="display: flex; align-items: center; gap: 15px;">
-  <img src="app-icon.png" width="50" style="margin: -20px; vertical-align: middle;" alt="App Icon"> 
-  PokeAtlas
+<h1 align="center">
+  <img src="app-icon.png" width="100" alt="App Icon"> 
+  <div align="center">PokeAtlas</div>
 </h1>
 
 > A Pokémon explorer for Android — search, browse, and dive deep into every Pokémon ever made.
