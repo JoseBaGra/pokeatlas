@@ -1,4 +1,4 @@
-import { Button, CloseButton, Dialog, useDisclosure } from '@chakra-ui/react';
+import { Button, CloseButton, Dialog, Spinner, useDisclosure } from '@chakra-ui/react';
 import './PokemonByTypeButton.scss';
 import { capitalizeFirstLetter, fixPokeApiName } from '@/common/textManipulation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -35,7 +35,7 @@ const PokemonByTypeButton = ({ pageSize = 30 }: PokemonByTypeButtonProps) => {
   const bodyRef = useRef<HTMLDivElement>(null);
 
   const isBothAny = type1 === ANY_TYPE_ID && type2 === ANY_TYPE_ID;
-  const { data: pokemonByType } = useQuery<PokemonByTypeData>(isBothAny ? getAllPokemon : getPokemonByType, {
+  const { data: pokemonByType, loading } = useQuery<PokemonByTypeData>(isBothAny ? getAllPokemon : getPokemonByType, {
     variables: {
       type1: type1 === ANY_TYPE_ID ? type2 : type1,
       type2: type2 === ANY_TYPE_ID ? type1 : type2,
@@ -114,9 +114,19 @@ const PokemonByTypeButton = ({ pageSize = 30 }: PokemonByTypeButtonProps) => {
   return (
     <Dialog.Root placement='center' motionPreset='slide-in-bottom' open={open} onEscapeKeyDown={handleClose} onInteractOutside={handleClose}>
       <Dialog.Trigger asChild>
-        <Button className={`pokemon-count-button pokemon-count-button--${POKEMON_TYPES[type1]}-${POKEMON_TYPES[type2]}`} onClick={onOpen}>
-          <span>{pokemonList?.pokemon.length}</span>
-          <span>Pokémon</span>
+        <Button
+          className={`pokemon-count-button ${loading ? 'pokemon-count-button--loading' : ''} pokemon-count-button--${POKEMON_TYPES[type1]}-${POKEMON_TYPES[type2]}`}
+          onClick={onOpen}
+          disabled={loading}
+        >
+          {loading ? (
+            <Spinner />
+          ) : (
+            <>
+              <span>{pokemonList?.pokemon.length}</span>
+              <span>Pokémon</span>
+            </>
+          )}
         </Button>
       </Dialog.Trigger>
       <Dialog.Backdrop />
