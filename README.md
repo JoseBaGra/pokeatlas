@@ -78,7 +78,7 @@ pnpm tauri android dev
 ### Build for Android
 
 ```bash
-pnpm tauri android build
+pnpm android:build
 ```
 
 ### Build for Windows

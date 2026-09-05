@@ -1,6 +1,6 @@
 [package]
 name = "PokeAtlas"
-version = "1.2.0"
+version = "2.0.0"
 description = "Pokemon Pokedex Like"
 authors = ["JoseBaGra"]
 edition = "2021"
@@ -14,6 +14,13 @@ edition = "2021"
 name = "pokeatlas_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "z" # Optimize for size ('s' or 'z')
+strip = true    # Strip symbols from binary
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -23,4 +30,6 @@ tauri-plugin-opener = "2"
 tauri-plugin-process = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-
+async-graphql = "7"
+rusqlite = { version = "0.31", features = ["bundled"] }
+tokio = { version = "1", features = ["sync"] }

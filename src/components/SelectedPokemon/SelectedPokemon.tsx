@@ -14,7 +14,7 @@ import { useRegisterChakraDialog } from '@/hooks/useRegisterChakraDialog';
 function SelectedPokemon() {
   const [buttonClass, setButtonClass] = useState('');
   const currentPokemonId = useCurrentPokemonId();
-  const { setPokemonType1, setPokemonType2 } = useLocalStoreActions();
+  const { setPokemonType1, setPokemonType2, setShowShiny } = useLocalStoreActions();
   const tabs = useTabs({ defaultValue: 'description' });
 
   const { data, loading } = useQuery<PokemonWithEvolutions>(getPokemonWithEvolutions, {
@@ -43,11 +43,16 @@ function SelectedPokemon() {
   const { open, onOpen, onClose } = useDisclosure();
   useRegisterChakraDialog(open, onClose);
 
+  const openDialog = () => {
+    setShowShiny(false);
+    onOpen();
+  };
+
   if (!currentPokemonId) return null;
   return (
     <Dialog.Root placement='center' motionPreset='slide-in-bottom' size='xl' open={open} onEscapeKeyDown={onClose} onInteractOutside={onClose}>
       <Dialog.Trigger asChild>
-        <Button className={`pokemon-button ${buttonClass} ${loading ? 'pokemon-button--loading' : ''}`} disabled={loading} onClick={onOpen}>
+        <Button className={`pokemon-button ${buttonClass} ${loading ? 'pokemon-button--loading' : ''}`} disabled={loading} onClick={openDialog}>
           {loading ? (
             <Spinner />
           ) : (

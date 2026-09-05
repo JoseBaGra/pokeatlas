@@ -6,26 +6,30 @@
  *   0. TTL guard — if the record is younger than `minTtlMs` (default 24 h),
  *      return the cached blob immediately. Zero network activity.
  *
- *   1. HEAD request (no body) — cheap, just bytes of headers.
- *      Compares Content-Length + Last-Modified / ETag against stored values.
- *      If all available signals match → declare unchanged immediately (no GET).
- *      If signals differ or are absent → proceed to step 2.
+ *   1. Conditional GET (If-None-Match / If-Modified-Since) — the server can
+ *      reply 304 Not Modified with no body at all if it recognizes the
+ *      previous ETag / Last-Modified. One round trip, no bytes downloaded.
  *
- *   2. Full GET + SHA-256 hash comparison — authoritative, server-independent.
- *      Downloads the full image and hashes the raw bytes.
+ *   2. Full body + SHA-256 hash comparison — authoritative, server-independent.
+ *      Triggered whenever the server sends a 200 instead of a 304 (either it
+ *      doesn't support conditional requests, or the content really changed).
  *      Hash matches stored hash → unchanged (discard downloaded bytes).
  *      Hash differs             → convert to WebP, replace cache entry.
  *
  * This means:
  *   - Within the TTL window: instant, zero network.
- *   - After TTL, server sends reliable headers: one tiny HEAD round-trip.
- *   - After TTL, headers missing/unreliable: full GET with hash as arbiter.
+ *   - After TTL, server supports conditional GET and content is unchanged:
+ *     one round trip, zero-byte response.
+ *   - After TTL, conditional GET unsupported or content changed: one full
+ *     GET, with the hash as final arbiter of "did it actually change".
  */
 
+// ---------------------------------------------------------------------------
 // Types
+// ---------------------------------------------------------------------------
 
 /**
- * Header signals captured from the HEAD response.
+ * Header signals captured from a response.
  * All fields are `null` when the server did not send that header.
  */
 interface HeadSignals {
@@ -45,10 +49,7 @@ export interface CacheRecord {
    * Hashing raw bytes keeps the value stable across re-encodes.
    */
   hash: string;
-  /**
-   * Header signals saved from the last successful download.
-   * Used by the HEAD pre-check to avoid a full GET when headers are reliable.
-   */
+  /** Header signals saved from the last successful download, used for conditional GETs. */
   headSignals: HeadSignals;
   /** Unix timestamp (ms) of when this record was last written. */
   cachedAt: number;
@@ -69,23 +70,35 @@ export interface CacheOptions {
   minTtlMs?: number;
 }
 
+/** Outcome of a network fetch attempt for an image. */
+type FetchOutcome = { unchanged: true } | { unchanged: false; rawBlob: Blob; hash: string; headSignals: HeadSignals };
+
+// ---------------------------------------------------------------------------
 // Constants
+// ---------------------------------------------------------------------------
 
 const DB_NAME = 'img-cache' as const;
 const DB_VERSION = 3 as const;
 const STORE_NAME = 'images' as const;
 
-export const DEFAULT_MIN_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours in ms
+export const DEFAULT_MIN_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 export const DEFAULT_QUALITY = 0.85;
 
-// IndexedDB helpers
+// ---------------------------------------------------------------------------
+// IndexedDB layer
+// ---------------------------------------------------------------------------
 
+let dbPromise: Promise<IDBDatabase> | null = null;
+
+/** Opens (or reuses) the single shared IndexedDB connection for this module. */
 function openDB(): Promise<IDBDatabase> {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    const req: IDBOpenDBRequest = indexedDB.open(DB_NAME, DB_VERSION);
+  if (dbPromise) return dbPromise;
 
-    req.onupgradeneeded = (e: IDBVersionChangeEvent) => {
-      const db = (e.target as IDBOpenDBRequest).result;
+  dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+
+    req.onupgradeneeded = (event: IDBVersionChangeEvent) => {
+      const db = (event.target as IDBOpenDBRequest).result;
       if (db.objectStoreNames.contains(STORE_NAME)) {
         db.deleteObjectStore(STORE_NAME);
       }
@@ -93,127 +106,105 @@ function openDB(): Promise<IDBDatabase> {
     };
 
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(new Error(`Failed to open IndexedDB: ${req.error}`));
+    req.onerror = () => {
+      dbPromise = null; // allow a retry on the next call instead of caching a broken connection
+      reject(new Error(`Failed to open IndexedDB: ${String(req.error)}`));
+    };
   });
+
+  return dbPromise;
 }
 
 async function dbGet(url: string): Promise<CacheRecord | null> {
   const db = await openDB();
   return new Promise<CacheRecord | null>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const req: IDBRequest<CacheRecord> = tx.objectStore(STORE_NAME).get(url);
+    const req: IDBRequest<CacheRecord> = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(url);
     req.onsuccess = () => resolve(req.result ?? null);
-    req.onerror = () => reject(new Error(`Failed to get ${url}: ${req.error}`));
+    req.onerror = () => reject(new Error(`Failed to get ${url}: ${String(req.error)}`));
   });
 }
 
 async function dbPut(record: CacheRecord): Promise<void> {
   const db = await openDB();
   return new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    const req: IDBRequest<IDBValidKey> = tx.objectStore(STORE_NAME).put(record);
+    const req = db.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).put(record);
     req.onsuccess = () => resolve();
-    req.onerror = () => reject(new Error(`Failed to put ${record.url}: ${req.error}`));
+    req.onerror = () => reject(new Error(`Failed to put ${record.url}: ${String(req.error)}`));
   });
 }
 
 async function dbDelete(url: string): Promise<void> {
   const db = await openDB();
   return new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    const req: IDBRequest<undefined> = tx.objectStore(STORE_NAME).delete(url);
+    const req = db.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).delete(url);
     req.onsuccess = () => resolve();
-    req.onerror = () => reject(new Error(`Failed to delete ${url}: ${req.error}`));
+    req.onerror = () => reject(new Error(`Failed to delete ${url}: ${String(req.error)}`));
   });
 }
 
 async function dbGetAll(): Promise<CacheRecord[]> {
   const db = await openDB();
   return new Promise<CacheRecord[]>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const req: IDBRequest<CacheRecord[]> = tx.objectStore(STORE_NAME).getAll();
+    const req: IDBRequest<CacheRecord[]> = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAll();
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(new Error(`Failed to get all records: ${req.error}`));
+    req.onerror = () => reject(new Error(`Failed to get all records: ${String(req.error)}`));
   });
 }
 
-async function dbGetAllKeys(): Promise<string[]> {
-  const db = await openDB();
-  return new Promise<string[]>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const req: IDBRequest<IDBValidKey[]> = tx.objectStore(STORE_NAME).getAllKeys();
-    req.onsuccess = () => resolve(req.result as string[]);
-    req.onerror = () => reject(new Error(`Failed to get all keys: ${req.error}`));
-  });
+/** Updates only `cachedAt` on an existing record, resetting its TTL window. */
+async function touchCachedAt(record: CacheRecord): Promise<void> {
+  await dbPut({ ...record, cachedAt: Date.now() });
 }
 
+// ---------------------------------------------------------------------------
 // TTL
+// ---------------------------------------------------------------------------
 
-/**
- * Returns `true` if the record is still within its minimum TTL window,
- * meaning we can serve it as-is without any network activity.
- */
+/** Returns `true` if the record is still within its TTL window (safe to serve with no network activity). */
 function isWithinTtl(record: CacheRecord, minTtlMs: number): boolean {
   return Date.now() - record.cachedAt < minTtlMs;
 }
 
+// ---------------------------------------------------------------------------
 // Hashing
+// ---------------------------------------------------------------------------
 
-/**
- * Returns a hex-encoded SHA-256 digest of the given blob's bytes.
- * `crypto.subtle` is available in all modern browsers and in Tauri's WebView.
- */
+/** Returns a hex-encoded SHA-256 digest of the given blob's bytes. */
 async function sha256Hex(blob: Blob): Promise<string> {
   const buffer = await blob.arrayBuffer();
-  const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
-  return Array.from(new Uint8Array(hashBuffer))
-    .map((b) => b.toString(16).padStart(2, '0'))
+  const digest = await crypto.subtle.digest('SHA-256', buffer);
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
     .join('');
 }
 
+// ---------------------------------------------------------------------------
 // WebP conversion
+// ---------------------------------------------------------------------------
 
 /**
- * Converts any image Blob to WebP via an off-screen canvas.
+ * Converts any image Blob to WebP using an off-screen bitmap + canvas.
  * Falls back to the original blob on decode failure or missing canvas support.
  */
-function convertToWebP(blob: Blob, quality: number = DEFAULT_QUALITY): Promise<Blob> {
-  return new Promise<Blob>((resolve) => {
-    const img = new Image();
-    const objectUrl = URL.createObjectURL(blob);
+async function convertToWebP(blob: Blob, quality: number = DEFAULT_QUALITY): Promise<Blob> {
+  try {
+    const bitmap = await createImageBitmap(blob);
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return blob;
 
-    img.onload = () => {
-      URL.revokeObjectURL(objectUrl);
-
-      const canvas = document.createElement('canvas');
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        resolve(blob);
-        return;
-      }
-
-      ctx.drawImage(img, 0, 0);
-      canvas.toBlob((webpBlob: Blob | null) => resolve(webpBlob ?? blob), 'image/webp', quality);
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      resolve(blob);
-    };
-
-    img.src = objectUrl;
-  });
+    ctx.drawImage(bitmap, 0, 0);
+    return await canvas.convertToBlob({ type: 'image/webp', quality });
+  } catch {
+    return blob;
+  }
 }
 
-// HEAD pre-check
+// ---------------------------------------------------------------------------
+// Network layer
+// ---------------------------------------------------------------------------
 
-/**
- * Extracts the signals we care about from a response's headers.
- * Any header the server omits is stored as `null`.
- */
+/** Extracts the signals we care about from a response's headers, `null` when absent. */
 function extractHeadSignals(headers: Headers): HeadSignals {
   const rawLength = headers.get('Content-Length');
   return {
@@ -223,66 +214,59 @@ function extractHeadSignals(headers: Headers): HeadSignals {
   };
 }
 
+/** Builds conditional-request headers from previously stored signals, if any. */
+function buildConditionalHeaders(priorSignals?: HeadSignals): HeadersInit {
+  const headers: HeadersInit = {};
+  if (priorSignals?.etag) headers['If-None-Match'] = priorSignals.etag;
+  if (priorSignals?.lastModified) headers['If-Modified-Since'] = priorSignals.lastModified;
+  return headers;
+}
+
 /**
- * Returns `true` when every signal present in **both** `fresh` and `stored`
- * agrees, giving us enough evidence to skip a full GET.
+ * Fetches an image, using conditional headers when `priorSignals` are given so
+ * the server can reply 304 without a body.
  *
- * If any shared signal disagrees → `false` (must GET).
- * If no shared signals exist at all → `false` (can't tell, must GET).
+ * - 304 Not Modified → `{ unchanged: true }`, zero bytes downloaded.
+ * - 200 OK           → body is read and hashed, `{ unchanged: false, ... }`.
  */
-function headSignalsMatch(fresh: HeadSignals, stored: HeadSignals): boolean {
-  let comparisons = 0;
+async function fetchImage(url: string, priorSignals?: HeadSignals): Promise<FetchOutcome> {
+  const response = await fetch(url, { headers: buildConditionalHeaders(priorSignals) });
 
-  if (fresh.etag !== null && stored.etag !== null) {
-    comparisons++;
-    if (fresh.etag !== stored.etag) return false;
+  if (response.status === 304) {
+    return { unchanged: true };
   }
-
-  if (fresh.lastModified !== null && stored.lastModified !== null) {
-    comparisons++;
-    if (fresh.lastModified !== stored.lastModified) return false;
-  }
-
-  if (fresh.contentLength !== null && stored.contentLength !== null) {
-    comparisons++;
-    if (fresh.contentLength !== stored.contentLength) return false;
-  }
-
-  return comparisons > 0;
-}
-
-// Core fetch helpers
-
-/** Issues a HEAD request and returns the parsed signals. Throws on network error. */
-async function headRequest(url: string): Promise<HeadSignals> {
-  const response = await fetch(url, { method: 'HEAD' });
-  if (!response.ok) {
-    throw new Error(`HEAD ${url} failed: ${response.status.toString()} ${response.statusText}`);
-  }
-  return extractHeadSignals(response.headers);
-}
-
-/** Issues a GET, reads the full body, and returns blob + hash + signals. */
-async function getRequest(url: string): Promise<{ rawBlob: Blob; hash: string; headSignals: HeadSignals }> {
-  const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`GET ${url} failed: ${response.status.toString()} ${response.statusText}`);
   }
+
   const rawBlob = await response.blob();
   const hash = await sha256Hex(rawBlob);
-  return { rawBlob, hash, headSignals: extractHeadSignals(response.headers) };
+  return { unchanged: false, rawBlob, hash, headSignals: extractHeadSignals(response.headers) };
 }
 
+// ---------------------------------------------------------------------------
+// Cache-write helper
+// ---------------------------------------------------------------------------
+
+/**
+ * Converts a freshly downloaded image to WebP and writes it to the cache.
+ * Shared by every code path that ends in "we downloaded new bytes, store them".
+ */
+async function cacheDownloadedImage(url: string, rawBlob: Blob, hash: string, headSignals: HeadSignals, quality: number): Promise<Blob> {
+  const blob = await convertToWebP(rawBlob, quality);
+  await dbPut({ url, blob, hash, headSignals, cachedAt: Date.now() });
+  return blob;
+}
+
+// ---------------------------------------------------------------------------
 // Public API
+// ---------------------------------------------------------------------------
 
 /**
  * Returns a cached Object URL for the image at `url`.
  *
- * * Cache hit - serves from IndexedDB instantly, zero network requests.
- * * Cache miss - downloads, converts to WebP, stores, returns Object URL.
- *
- * @param url     - Remote image URL (used as cache key)
- * @param options - {@link CacheOptions}
+ * - Cache hit  → serves from IndexedDB instantly, zero network requests.
+ * - Cache miss → downloads, converts to WebP, stores, returns Object URL.
  */
 export async function getCachedImage(url: string, { quality = DEFAULT_QUALITY }: CacheOptions = {}): Promise<string> {
   const existing = await dbGet(url);
@@ -290,32 +274,24 @@ export async function getCachedImage(url: string, { quality = DEFAULT_QUALITY }:
     return URL.createObjectURL(existing.blob);
   }
 
-  const { rawBlob, hash, headSignals } = await getRequest(url);
-  const blob = await convertToWebP(rawBlob, quality);
-  await dbPut({ url, blob, hash, headSignals, cachedAt: Date.now() });
+  const fetched = await fetchImage(url);
+  if (fetched.unchanged) {
+    // No prior signals were sent, so the server has no basis for a 304 — treat as a bug if it happens.
+    throw new Error(`Unexpected 304 response on first fetch of ${url}`);
+  }
+
+  const blob = await cacheDownloadedImage(url, fetched.rawBlob, fetched.hash, fetched.headSignals, quality);
   return URL.createObjectURL(blob);
 }
 
 /**
  * Checks whether the remote image has changed and updates the cache if so.
+ * See the change-detection strategy documented at the top of this file.
  *
- * * Step 0 — TTL guard (zero network):**
- * If the record was cached within the last `minTtlMs` milliseconds (default
- * 24 h), return the cached blob immediately without any network activity.
- * Pass `minTtlMs: 0` to bypass this and always check the network.
- *
- * * Step 1 — HEAD pre-check (cheap):**
- * Sends a HEAD request (headers only, no body). If the server returns
- * `Content-Length`, `Last-Modified`, and/or `ETag` and all available signals
- * match what was stored, declare unchanged and return immediately.
- *
- * * Step 2 — Full GET + SHA-256 (authoritative):**
- * Triggered when the HEAD signals differ, are missing, or the server doesn't
- * support HEAD. Downloads the full image and hashes the raw bytes. The hash
- * is the final source of truth — immune to servers that lie with headers.
- *
- * @param url     - Remote image URL
- * @param options - {@link CacheOptions}
+ * If a cached copy already exists but the network check itself fails (e.g. no
+ * internet connection), the cached blob is returned with `changed: false`
+ * rather than throwing — a stale image beats no image. The TTL is left
+ * untouched in that case, so a real check is attempted again next time.
  */
 export async function redownloadImage(
   url: string,
@@ -323,75 +299,86 @@ export async function redownloadImage(
 ): Promise<RedownloadResult> {
   const existing = await dbGet(url);
 
-  // No cached entry: first-time download
+  // No cached entry yet — this is a first-time download, not a re-check.
   if (!existing) {
-    const { rawBlob, hash, headSignals } = await getRequest(url);
-    const blob = await convertToWebP(rawBlob, quality);
-    await dbPut({ url, blob, hash, headSignals, cachedAt: Date.now() });
+    const fetched = await fetchImage(url);
+    if (fetched.unchanged) {
+      throw new Error(`Unexpected 304 response on first fetch of ${url}`);
+    }
+    const blob = await cacheDownloadedImage(url, fetched.rawBlob, fetched.hash, fetched.headSignals, quality);
     return { objectUrl: URL.createObjectURL(blob), changed: true };
   }
 
-  // Step 0: TTL guard
+  // Step 0: TTL guard — skip the network entirely if the cache is still fresh.
   if (minTtlMs > 0 && isWithinTtl(existing, minTtlMs)) {
     return { objectUrl: URL.createObjectURL(existing.blob), changed: false };
   }
 
-  // Step 1: HEAD pre-check
-  // HEAD can fail (405 Method Not Allowed, network error, etc.) so we catch and fall through to the full GET rather than surfacing the error.
-  let skipGet = false;
+  // Step 1: conditional GET — the server may reply 304 with no body at all.
+  // If the request itself fails (offline, DNS failure, server unreachable, etc.)
+  // fall back to serving the cached blob rather than throwing away a valid image.
+  // `cachedAt` is intentionally left untouched so a real check is retried next time.
+  let fetched: FetchOutcome;
   try {
-    const freshSignals = await headRequest(url);
-    if (headSignalsMatch(freshSignals, existing.headSignals)) {
-      skipGet = true;
-    }
+    fetched = await fetchImage(url, existing.headSignals);
   } catch {
-    // HEAD unsupported or failed — proceed to full GET
-  }
-
-  if (skipGet) {
-    // Bump cachedAt so the TTL window resets from now
-    await dbPut({ ...existing, cachedAt: Date.now() });
     return { objectUrl: URL.createObjectURL(existing.blob), changed: false };
   }
 
-  // Step 2: Full GET + hash comparison
-  const { rawBlob, hash, headSignals } = await getRequest(url);
-
-  if (hash === existing.hash) {
-    // Bytes identical — refresh signals and reset TTL, keep existing blob
-    await dbPut({ ...existing, headSignals, cachedAt: Date.now() });
+  if (fetched.unchanged) {
+    await touchCachedAt(existing);
     return { objectUrl: URL.createObjectURL(existing.blob), changed: false };
   }
 
-  // Content genuinely changed — convert and replace
-  const blob = await convertToWebP(rawBlob, quality);
-  await dbPut({ url, blob, hash, headSignals, cachedAt: Date.now() });
+  // Step 2: server sent a full body — hash is the final arbiter of "did it really change".
+  if (fetched.hash === existing.hash) {
+    await dbPut({ ...existing, headSignals: fetched.headSignals, cachedAt: Date.now() });
+    return { objectUrl: URL.createObjectURL(existing.blob), changed: false };
+  }
+
+  const blob = await cacheDownloadedImage(url, fetched.rawBlob, fetched.hash, fetched.headSignals, quality);
   return { objectUrl: URL.createObjectURL(blob), changed: true };
 }
 
-/**
- * Removes a single image from the cache.
- * @param url - Remote image URL to evict
- */
+/** Removes a single image from the cache. */
 export async function evictImage(url: string): Promise<void> {
   await dbDelete(url);
 }
 
-// Removes **all** cached images from IndexedDB.
+/** Removes all cached images from IndexedDB. */
 export async function clearCache(): Promise<void> {
-  const keys = await dbGetAllKeys();
-  await Promise.all(keys.map(dbDelete));
+  const db = await openDB();
+  return new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(new Error(`Failed to clear cache: ${String(tx.error)}`));
+  });
 }
 
-// Returns lightweight metadata for every cached image. Blobs are excluded to avoid loading large binary data into memory.
+/** Returns lightweight metadata for every cached image. Blobs are excluded to avoid loading large binary data into memory. */
 export async function getCacheInfo(): Promise<CacheRecordMeta[]> {
   const records = await dbGetAll();
-  return records.map(({ url, cachedAt, hash, headSignals }) => ({
-    url,
-    cachedAt,
-    hash,
-    headSignals,
-  }));
+  return records.map(({ url, cachedAt, hash, headSignals }) => ({ url, cachedAt, hash, headSignals }));
+}
+
+// ---------------------------------------------------------------------------
+// Diagnostics
+// ---------------------------------------------------------------------------
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1_048_576) return `${(bytes / 1_048_576).toFixed(2)} MB`;
+  if (bytes >= 1_024) return `${(bytes / 1_024).toFixed(1)} KB`;
+  return `${bytes} B`;
+}
+
+function formatDate(timestamp: number): string {
+  return new Date(timestamp).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 /**
@@ -414,48 +401,27 @@ export async function logCacheSize(): Promise<void> {
   const records = await dbGetAll();
 
   if (records.length === 0) {
-    console.log('[ImageCache] Cache is empty.');
     return;
   }
 
-  const rows = records.map((r) => ({ url: r.url, bytes: r.blob.size, cachedAt: r.cachedAt })).sort((a, b) => b.bytes - a.bytes);
+  const rows = records.map((record) => ({ url: record.url, bytes: record.blob.size, cachedAt: record.cachedAt })).sort((a, b) => b.bytes - a.bytes);
 
-  const totalBytes = rows.reduce((sum, r) => sum + r.bytes, 0);
+  const totalBytes = rows.reduce((sum, row) => sum + row.bytes, 0);
+  const label = (count: number) => `${count.toString()} image${count === 1 ? '' : 's'}`;
 
-  const formatBytes = (bytes: number): string => {
-    if (bytes >= 1_048_576) return `${(bytes / 1_048_576).toFixed(2)} MB`;
-    if (bytes >= 1_024) return `${(bytes / 1_024).toFixed(1)} KB`;
-    return `${bytes} B`;
-  };
-
-  const formatDate = (ts: number): string =>
-    new Date(ts).toLocaleString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-
-  console.group(`[ImageCache] Total: ${records.length.toString()} image${records.length === 1 ? '' : 's'} — ${formatBytes(totalBytes)}`);
+  console.group(`[ImageCache] Total: ${label(records.length)} — ${formatBytes(totalBytes)}`);
 
   console.table(
     Object.fromEntries([
-      ...rows.map((r) => [
-        r.url,
+      ...rows.map((row) => [
+        row.url,
         {
-          size: formatBytes(r.bytes),
-          share: `${Math.round((r.bytes / totalBytes) * 100).toString()}%`,
-          cachedAt: formatDate(r.cachedAt),
+          size: formatBytes(row.bytes),
+          share: `${Math.round((row.bytes / totalBytes) * 100).toString()}%`,
+          cachedAt: formatDate(row.cachedAt),
         },
       ]),
-      [
-        `TOTAL (${records.length.toString()} image${records.length === 1 ? '' : 's'})`,
-        {
-          size: formatBytes(totalBytes),
-          share: '100%',
-          cachedAt: '—',
-        },
-      ],
+      [`TOTAL (${label(records.length)})`, { size: formatBytes(totalBytes), share: '100%', cachedAt: '—' }],
     ]),
   );
 

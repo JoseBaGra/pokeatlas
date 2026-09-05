@@ -4,12 +4,16 @@ import { exit } from '@tauri-apps/plugin-process';
 import { useBackStackStore } from '@/store/backStackStore';
 
 export function useAndroidBackHandler(delayMs = 2000, onFirstExitPress?: () => void) {
+  const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+
   const closeTopDialog = useBackStackStore((state) => state.closeTopDialog);
 
   const isRegistered = useRef(false);
   const lastPress = useRef<number | null>(null);
 
   useEffect(() => {
+    if (!isTauri) return;
+
     if (isRegistered.current) return;
     isRegistered.current = true;
 
