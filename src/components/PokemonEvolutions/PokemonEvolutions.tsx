@@ -10,13 +10,14 @@ import {
 import { CUSTOM_ORDER } from '@/common/filters';
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
 import { capitalizeFirstLetter, fixPokeApiName } from '@/common/textManipulation';
-import { useCurrentPokemonId, useLocalStoreActions } from '@/store/localStore';
+import { useCurrentPokemonId, useLocalStoreActions, useShowShiny } from '@/store/localStore';
 import './PokemonEvolutions.scss';
 import type { pokemonStats } from '../PokemonStatsTable/PokemonStatsTable';
 import { getPokemonEvolutionMethod, getPokemonStats } from '@/common/pokemon';
 import { useTabs } from '@chakra-ui/react';
 
 const FALLBACK_POKEBALL = '/assets/balls/poke-ball.svg';
+const FALLBACK_ULTRABALL = '/assets/balls/ultra-ball.svg';
 
 const BABY_POKEMON_IDS = new Set([
   172, // Pichu
@@ -112,6 +113,7 @@ const buildEvolutions = (data: PokemonWithEvolutions): PokemonEvolutions => {
 
 const PokemonEvolutions = ({ tabs }: Props) => {
   const currentPokemonId = useCurrentPokemonId();
+  const showShiny = useShowShiny();
   const { setCurrentPokemonId } = useLocalStoreActions();
   const [evolutions, setEvolutions] = useState<PokemonEvolutions>({});
 
@@ -128,11 +130,15 @@ const PokemonEvolutions = ({ tabs }: Props) => {
     setEvolutions(buildEvolutions(data));
   }, [data]);
 
-  const createFormImage = (form: Forms) => {
+  const createFormImage = (form: Forms, showShiny: boolean) => {
     return (
       <ImageWithMultipleFallback
         className='pokemon-evolution-image'
-        srcList={[form.sprites?.other?.['official-artwork']?.front_default ?? 'null1', form.sprites?.front_default ?? 'null2', FALLBACK_POKEBALL]}
+        srcList={
+          showShiny
+            ? [form.sprites?.other?.['official-artwork']?.front_shiny ?? 'null1', form.sprites?.front_shiny ?? 'null2', FALLBACK_ULTRABALL]
+            : [form.sprites?.other?.['official-artwork']?.front_default ?? 'null1', form.sprites.front_default ?? 'null2', FALLBACK_POKEBALL]
+        }
         alt={form.name}
       />
     );
@@ -175,7 +181,7 @@ const PokemonEvolutions = ({ tabs }: Props) => {
                         setCurrentPokemonId(form.id);
                       }}
                     >
-                      {createFormImage(form)}
+                      {createFormImage(form, showShiny)}
                     </button>
 
                     <div className='pokemon-evolution-stats-container'>

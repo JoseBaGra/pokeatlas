@@ -1,4 +1,4 @@
-import { useCurrentPokemonId } from '@/store/localStore';
+import { useCurrentPokemonId, useLocalStoreActions, useShowShiny } from '@/store/localStore';
 import { useQuery } from '@apollo/client/react';
 import TypeLabel from '../TypeLabel/TypeLabel';
 import { useEffect, useState } from 'react';
@@ -19,8 +19,8 @@ const getSpriteUrls = (pokemon: DataPokemon) => {
   const sprites = pokemon.pokemonsprites[0].sprites;
   const artwork = sprites.other?.['official-artwork'];
   return {
-    default: [artwork?.front_default ?? '', sprites.front_default ?? '', FALLBACK_POKEBALL].filter(Boolean),
-    shiny: [artwork?.front_shiny ?? '', sprites.front_shiny ?? '', FALLBACK_ULTRABALL].filter(Boolean),
+    default: [artwork?.front_default ?? 'null1', sprites.front_default ?? 'null2', FALLBACK_POKEBALL].filter(Boolean),
+    shiny: [artwork?.front_shiny ?? 'null1', sprites.front_shiny ?? 'null2', FALLBACK_ULTRABALL].filter(Boolean),
   };
 };
 
@@ -71,9 +71,10 @@ const PokemonDescriptionSkeleton = ({ toggleSprite, isShiny, theme }: PokemonDes
 
 const PokemonDescription = () => {
   const currentPokemonId = useCurrentPokemonId();
+  const showShiny = useShowShiny();
+  const { setShowShiny } = useLocalStoreActions();
   const theme = useThemeStore((state) => state.theme);
 
-  const [isShiny, setIsShiny] = useState(false);
   const [isEnlarged, setIsEnlarged] = useState(false);
 
   const { data, loading } = useQuery<PokemonWithEvolutions>(getPokemonWithEvolutions, {
@@ -98,21 +99,20 @@ const PokemonDescription = () => {
     if (data) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setPokemonStats(getPokemonStats(data.pokemon[0].pokemonstats));
-      setIsShiny(false);
     }
   }, [data]);
 
   const toggleSprite = () => {
-    setIsShiny(!isShiny);
+    setShowShiny(!showShiny);
   };
 
   if (loading) {
-    return <PokemonDescriptionSkeleton toggleSprite={toggleSprite} isShiny={isShiny} theme={theme} />;
+    return <PokemonDescriptionSkeleton toggleSprite={toggleSprite} isShiny={showShiny} theme={theme} />;
   }
 
   if (!pokemon) return null;
 
-  const shinyIcon = isShiny ? '/assets/shiny.svg' : `/assets/shiny-off-${theme}.svg`;
+  const shinyIcon = showShiny ? '/assets/shiny.svg' : `/assets/shiny-off-${theme}.svg`;
   const pokemonName = fixPokeApiName(pokemon.name ?? '');
   const isPokemonMega = pokemon.name?.includes('mega');
   const pokemonJapaneseName = pokemon.pokemonspecy?.pokemonspeciesnames?.[0]?.name;
@@ -122,7 +122,7 @@ const PokemonDescription = () => {
   const primaryType = pokemon.pokemontypes[0].type.name;
   const secondaryType = pokemon.pokemontypes[1]?.type.name ?? primaryType;
   const { default: defaultUrls, shiny: shinyUrls } = getSpriteUrls(pokemon);
-  const activeUrls = isShiny ? shinyUrls : defaultUrls;
+  const activeUrls = showShiny ? shinyUrls : defaultUrls;
 
   return (
     <div className='pokemon-description-container'>
@@ -159,12 +159,12 @@ const PokemonDescription = () => {
             <ImageWithMultipleFallback
               srcList={defaultUrls}
               alt={pokemonName}
-              className={`pokemon-description-sprite-image ${isShiny ? 'hide' : ''}`}
+              className={`pokemon-description-sprite-image ${showShiny ? 'hide' : ''}`}
             />
             <ImageWithMultipleFallback
               srcList={shinyUrls}
               alt={`${pokemonName} Shiny`}
-              className={`pokemon-description-sprite-image ${isShiny ? '' : 'hide'}`}
+              className={`pokemon-description-sprite-image ${showShiny ? '' : 'hide'}`}
             />
           </button>
 
@@ -187,7 +187,7 @@ const PokemonDescription = () => {
               <Dialog.Body display='flex' justifyContent='center' p={6}>
                 <ImageWithMultipleFallback
                   srcList={activeUrls}
-                  alt={`${pokemonName}${isShiny ? ' Shiny' : ''}`}
+                  alt={`${pokemonName}${showShiny ? ' Shiny' : ''}`}
                   style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                 />
               </Dialog.Body>
