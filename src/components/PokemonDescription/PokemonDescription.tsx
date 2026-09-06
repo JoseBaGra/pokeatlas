@@ -18,9 +18,13 @@ const FALLBACK_ULTRABALL = '/assets/balls/ultra-ball.svg';
 const getSpriteUrls = (pokemon: DataPokemon) => {
   const sprites = pokemon.pokemonsprites[0].sprites;
   const artwork = sprites.other?.['official-artwork'];
+  const home = sprites.other?.home;
+  const isTerapagosStellar = pokemon.name === 'terapagos-stellar';
   return {
-    default: [artwork?.front_default ?? 'null1', sprites.front_default ?? 'null2', FALLBACK_POKEBALL].filter(Boolean),
-    shiny: [artwork?.front_shiny ?? 'null1', sprites.front_shiny ?? 'null2', FALLBACK_ULTRABALL].filter(Boolean),
+    default: [artwork?.front_default ?? 'null1', home?.front_default ?? 'null2', FALLBACK_POKEBALL].filter(Boolean),
+    shiny: [artwork?.front_shiny ?? 'null1', (isTerapagosStellar ? sprites.front_shiny : home?.front_shiny) ?? 'null2', FALLBACK_ULTRABALL].filter(
+      Boolean,
+    ),
   };
 };
 

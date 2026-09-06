@@ -84,7 +84,7 @@ pnpm android:build
 ### Build for Windows
 
 ```bash
-pnpm tauri build --target x86_64-pc-windows-gnu --no-bundle
+pnpm windows:build
 ```
 
 ---

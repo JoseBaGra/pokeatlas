@@ -1,14 +1,15 @@
 {
   "name": "poke-atlas",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "android:build": "tauri android build --target aarch64"
+    "android:build": "tauri android build --target aarch64",
+    "windows:build": "tauri build --target x86_64-pc-windows-gnu --no-bundle"
   },
   "dependencies": {
     "@apollo/client": "^4.0.13",

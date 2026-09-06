@@ -2,10 +2,13 @@ import { Spinner } from '@chakra-ui/react';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { getCachedImage, redownloadImage, DEFAULT_MIN_TTL_MS, DEFAULT_QUALITY, type CacheOptions } from '@/common/imageCache';
 
+const DEFAULT_LOAD_TIMEOUT_MS = 1000;
+
 type Props = {
   srcList: string[];
   alt: string;
   autoRefresh?: boolean;
+  loadTimeoutMs?: number;
 } & CacheOptions &
   React.ImgHTMLAttributes<HTMLImageElement>;
 
@@ -15,6 +18,7 @@ const ImageWithMultipleFallback = ({
   autoRefresh = false,
   quality = DEFAULT_QUALITY,
   minTtlMs = DEFAULT_MIN_TTL_MS,
+  loadTimeoutMs = DEFAULT_LOAD_TIMEOUT_MS,
   ...props
 }: Props) => {
   // Resolved Object URLs for each entry in srcList (null = not yet resolved)
@@ -29,12 +33,20 @@ const ImageWithMultipleFallback = ({
   // Track previous srcList to detect real changes
   const prevSrcListRef = useRef<string[]>(srcList);
 
-  // Hold Object URLs we created so we can revoke them on cleanup
+  // Track previous srcList to detect real changes
   const objectUrlsRef = useRef<string[]>([]);
+  const loadTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const revokeAll = (): void => {
     objectUrlsRef.current.forEach(URL.revokeObjectURL);
     objectUrlsRef.current = [];
+  };
+
+  const clearLoadTimeout = (): void => {
+    if (loadTimeoutRef.current) {
+      clearTimeout(loadTimeoutRef.current);
+      loadTimeoutRef.current = null;
+    }
   };
 
   // resolve all srcList entries through the cache
@@ -61,7 +73,6 @@ const ImageWithMultipleFallback = ({
             // Each URL is individually cached — a failure on one doesn't
             // prevent the others from resolving.
             const objectUrl = autoRefresh ? (await redownloadImage(url, { quality, minTtlMs })).objectUrl : await getCachedImage(url, { quality });
-
             return objectUrl;
           } catch {
             // Cache/network failure for this URL — return null so the
@@ -93,26 +104,62 @@ const ImageWithMultipleFallback = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [srcList]);
 
-  const handleImageError = useCallback(() => {
-    // Walk forward through resolvedSrcs until we find a non-null entry
-    let nextIndex = currentIndex + 1;
-    while (nextIndex < resolvedSrcs.length && resolvedSrcs[nextIndex] === null) {
-      nextIndex++;
-    }
+  // Shared "give up on this index, try the next non-null one" logic.
+  const advanceToNext = useCallback(
+    (fromIndex: number) => {
+      let nextIndex = fromIndex + 1;
+      while (nextIndex < resolvedSrcs.length && resolvedSrcs[nextIndex] === null) {
+        nextIndex++;
+      }
 
-    if (nextIndex < resolvedSrcs.length) {
-      setIsLoading(true);
-      setCurrentIndex(nextIndex);
-    } else {
-      setIsLoading(false);
-      setHasError(true);
-      console.warn('All image sources failed to load:', srcList);
-    }
-  }, [currentIndex, resolvedSrcs, srcList]);
+      if (nextIndex < resolvedSrcs.length) {
+        // console.warn(`Image source failed (${reason}), trying next fallback:`, srcList[fromIndex]);
+        setIsLoading(true);
+        setCurrentIndex(nextIndex);
+      } else {
+        setIsLoading(false);
+        setHasError(true);
+        // console.warn('All image sources failed to load:', srcList);
+      }
+    },
+    [resolvedSrcs],
+  );
+
+  // Handles real <img> load failures.
+  const handleImageError = useCallback(() => {
+    clearLoadTimeout();
+    advanceToNext(currentIndex);
+  }, [currentIndex, advanceToNext]);
 
   const handleImageLoad = useCallback(() => {
+    clearLoadTimeout();
     setIsLoading(false);
   }, []);
+
+  // during caching, so there's no <img> element to fire onError at all.
+  useEffect(() => {
+    if (resolvedSrcs.length === 0) return;
+    if (resolvedSrcs[currentIndex] === null) {
+      // console.warn(`Image source failed (${reason}), trying next fallback:`, srcList[currentIndex]);
+      advanceToNext(currentIndex);
+    }
+  }, [resolvedSrcs, currentIndex, advanceToNext]);
+
+  const currentSrc = resolvedSrcs[currentIndex] ?? null;
+
+  // NEW: load timeout — if the browser never calls onLoad/onError within
+  // loadTimeoutMs, treat it as a failure and move to the next fallback.
+  useEffect(() => {
+    if (currentSrc === null) return undefined;
+
+    loadTimeoutRef.current = setTimeout(() => {
+      // console.warn(`Image source timed out (${reason}), trying next fallback:`, srcList[currentIndex]);
+      advanceToNext(currentIndex);
+    }, loadTimeoutMs);
+
+    return () => clearLoadTimeout();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentSrc, loadTimeoutMs]);
 
   if (hasError) {
     return (
@@ -128,8 +175,6 @@ const ImageWithMultipleFallback = ({
       </div>
     );
   }
-
-  const currentSrc = resolvedSrcs[currentIndex] ?? null;
 
   return (
     <div

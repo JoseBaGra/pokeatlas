@@ -89,6 +89,7 @@ export interface Sprites {
 
 export interface Other {
   'official-artwork': OfficialArtwork;
+  'home': OfficialArtwork;
 }
 
 export interface OfficialArtwork {
