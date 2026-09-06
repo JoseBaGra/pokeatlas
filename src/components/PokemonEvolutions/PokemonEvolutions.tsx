@@ -131,13 +131,22 @@ const PokemonEvolutions = ({ tabs }: Props) => {
   }, [data]);
 
   const createFormImage = (form: Forms, showShiny: boolean) => {
+    const isTerapagosStellar = form.name === 'Terapagos Stellar';
     return (
       <ImageWithMultipleFallback
         className='pokemon-evolution-image'
         srcList={
           showShiny
-            ? [form.sprites?.other?.['official-artwork']?.front_shiny ?? 'null1', form.sprites?.front_shiny ?? 'null2', FALLBACK_ULTRABALL]
-            : [form.sprites?.other?.['official-artwork']?.front_default ?? 'null1', form.sprites.front_default ?? 'null2', FALLBACK_POKEBALL]
+            ? [
+                form.sprites?.other?.['official-artwork']?.front_shiny ?? 'null1',
+                (isTerapagosStellar ? form.sprites?.front_shiny : form.sprites?.other?.home?.front_shiny) ?? 'null2',
+                FALLBACK_ULTRABALL,
+              ]
+            : [
+                form.sprites?.other?.['official-artwork']?.front_default ?? 'null1',
+                form.sprites?.other?.home?.front_default ?? 'null2',
+                FALLBACK_POKEBALL,
+              ]
         }
         alt={form.name}
       />
