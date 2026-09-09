@@ -34,6 +34,7 @@ interface Sprites {
 
 interface Other {
   'official-artwork': OfficialArtwork;
+  'home': OfficialArtwork;
 }
 
 interface OfficialArtwork {

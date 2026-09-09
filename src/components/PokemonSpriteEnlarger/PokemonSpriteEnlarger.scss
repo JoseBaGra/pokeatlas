@@ -1,0 +1,52 @@
+.sprite-enlarger {
+  &-tools {
+    position: absolute;
+    top: 0.1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: rgba(var(--ctp-crust-rgb), 0.75);
+    border-radius: 0.5rem;
+    padding-inline: 0.5rem;
+    display: flex;
+    gap: 0.5rem;
+    z-index: 1;
+  }
+
+  &-tool-icon {
+    width: 2rem;
+    height: 2rem;
+    padding: 0.5rem;
+  }
+
+  &-image-container {
+    position: relative;
+  }
+
+  &-image {
+    width: 100% !important;
+    aspect-ratio: 1/1;
+    border-radius: 0.375rem;
+  }
+
+  &-button {
+    cursor: pointer;
+  }
+
+  &-download-button {
+    position: absolute;
+    bottom: 0.25rem;
+    left: 0.25rem;
+    width: 2rem;
+    height: 2rem;
+    filter: drop-shadow(1px 1px 1px var(--ctp-mantle));
+  }
+
+  &-sprite-shiny {
+    position: absolute;
+    bottom: 0.25rem;
+    right: 0.25rem;
+    width: 2rem;
+    height: 2rem;
+    filter: drop-shadow(1px 1px 1px var(--ctp-mantle));
+  }
+}

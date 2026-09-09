@@ -9,11 +9,11 @@ import { type ExecutionResult } from 'graphql';
 import { useThemeStore } from '@/store/themeStore.ts';
 import App from './App.tsx';
 import './index.css';
+import { isTauri } from './common/tauri.ts';
 
 const theme = useThemeStore.getState().theme;
 document.documentElement.dataset.theme = theme;
 
-const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 // Explicitly type the Observable output with FetchResult
 const tauriLink = new ApolloLink((operation) => {
   return new Observable<ExecutionResult>((observer) => {

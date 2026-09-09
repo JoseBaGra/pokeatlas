@@ -1,6 +1,7 @@
 import { useCurrentPokemonId, useLocalStoreActions } from '@/store/localStore';
 import { useQuery } from '@apollo/client/react';
 import { getPokemonWithEvolutions, type PokemonWithEvolutions } from '@/common/graphql/PokemonQuery';
+import { getSpriteUrls } from '@/common/pokemon';
 import { fixPokeApiName } from '@/common/textManipulation';
 import { Button, CloseButton, Dialog, Portal, Spinner, Tabs, useDisclosure, useTabs } from '@chakra-ui/react';
 import './SelectedPokemon.scss';
@@ -59,11 +60,7 @@ function SelectedPokemon() {
             <>
               <ImageWithMultipleFallback
                 className='pokemon-button-image'
-                srcList={[
-                  data?.pokemon[0].pokemonsprites[0].sprites.other?.['official-artwork'].front_default ?? 'null1',
-                  data?.pokemon[0].pokemonsprites[0].sprites.front_default ?? 'null2',
-                  '/assets/balls/poke-ball.svg',
-                ]}
+                srcList={data?.pokemon[0] ? getSpriteUrls(data.pokemon[0]).default : []}
                 alt={`${fixPokeApiName(data?.pokemon[0].name || '')}`}
               />
               <span className='pokemon-button-text'>

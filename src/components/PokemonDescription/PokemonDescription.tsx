@@ -2,31 +2,17 @@ import { useCurrentPokemonId, useLocalStoreActions, useShowShiny } from '@/store
 import { useQuery } from '@apollo/client/react';
 import TypeLabel from '../TypeLabel/TypeLabel';
 import { useEffect, useState } from 'react';
-import { DataPokemon, getPokemonWithEvolutions, type PokemonWithEvolutions } from '@/common/graphql/PokemonQuery';
+import { getPokemonWithEvolutions, type PokemonWithEvolutions } from '@/common/graphql/PokemonQuery';
 import { fixPokeApiName } from '@/common/textManipulation';
 import { kgToLbs, metersToFeetInches } from '@/common/conversions';
 import PokemonStatsTable from '../PokemonStatsTable/PokemonStatsTable';
 import './PokemonDescription.scss';
-import { Dialog, HStack, Skeleton, Spinner, Table, VStack } from '@chakra-ui/react';
+import { CloseButton, Dialog, HStack, Skeleton, Spinner, Table, VStack } from '@chakra-ui/react';
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
-import { getPokemonStats } from '@/common/pokemon';
+import { getPokemonStats, getSpriteUrls } from '@/common/pokemon';
 import { useThemeStore } from '@/store/themeStore';
-
-const FALLBACK_POKEBALL = '/assets/balls/poke-ball.svg';
-const FALLBACK_ULTRABALL = '/assets/balls/ultra-ball.svg';
-
-const getSpriteUrls = (pokemon: DataPokemon) => {
-  const sprites = pokemon.pokemonsprites[0].sprites;
-  const artwork = sprites.other?.['official-artwork'];
-  const home = sprites.other?.home;
-  const isTerapagosStellar = pokemon.name === 'terapagos-stellar';
-  return {
-    default: [artwork?.front_default ?? 'null1', home?.front_default ?? 'null2', FALLBACK_POKEBALL].filter(Boolean),
-    shiny: [artwork?.front_shiny ?? 'null1', (isTerapagosStellar ? sprites.front_shiny : home?.front_shiny) ?? 'null2', FALLBACK_ULTRABALL].filter(
-      Boolean,
-    ),
-  };
-};
+import MagnifyingGlass from '../../../public/assets/fa/magnifying-glass.svg?react';
+import PokemonSpriteEnlarger from '../PokemonSpriteEnlarger/PokemonSpriteEnlarger';
 
 type PokemonDescriptionSkeletonProps = {
   toggleSprite: () => void;
@@ -126,7 +112,6 @@ const PokemonDescription = () => {
   const primaryType = pokemon.pokemontypes[0].type.name;
   const secondaryType = pokemon.pokemontypes[1]?.type.name ?? primaryType;
   const { default: defaultUrls, shiny: shinyUrls } = getSpriteUrls(pokemon);
-  const activeUrls = showShiny ? shinyUrls : defaultUrls;
 
   return (
     <div className='pokemon-description-container'>
@@ -182,18 +167,17 @@ const PokemonDescription = () => {
           >
             <Dialog.Trigger asChild>
               <button className='pokemon-description-sprite-enlarge'>
-                <img src={`/assets/fa/magnifying-glass-${theme}.svg`} alt='magnifying glass icon' />
+                <MagnifyingGlass className='themed-colored-icon' />
               </button>
             </Dialog.Trigger>
 
             <Dialog.Backdrop />
-            <Dialog.Content className='pokemon-description-sprite-dialog' onClick={() => setIsEnlarged(false)}>
-              <Dialog.Body display='flex' justifyContent='center' p={6}>
-                <ImageWithMultipleFallback
-                  srcList={activeUrls}
-                  alt={`${pokemonName}${showShiny ? ' Shiny' : ''}`}
-                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                />
+            <Dialog.Content className='pokemon-description-sprite-dialog'>
+              <Dialog.CloseTrigger asChild>
+                <CloseButton size='md' style={{ zIndex: 1 }} />
+              </Dialog.CloseTrigger>
+              <Dialog.Body justifyContent='center' p={4}>
+                <PokemonSpriteEnlarger />
               </Dialog.Body>
             </Dialog.Content>
           </Dialog.Root>

@@ -10,6 +10,7 @@ import { POKEMON_TYPES } from '@/types/types';
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
 import { useRegisterChakraDialog } from '@/hooks/useRegisterChakraDialog';
 import { filterPokemonByType } from '@/common/filters';
+import { getSpriteUrls } from '@/common/pokemon';
 
 const FALLBACK_POKEBALL = '/assets/balls/poke-ball.svg';
 const ANY_TYPE_ID = '19';
@@ -154,11 +155,7 @@ const PokemonByTypeButton = ({ pageSize = 30 }: PokemonByTypeButtonProps) => {
                     onClick={() => handleClick(pokemon.id)}
                   >
                     <ImageWithMultipleFallback
-                      srcList={[
-                        pokemon.pokemonsprites[0].sprites.other['official-artwork'].front_default ?? 'null1',
-                        pokemon.pokemonsprites[0].sprites.front_default ?? 'null2',
-                        FALLBACK_POKEBALL,
-                      ]}
+                      srcList={getSpriteUrls(pokemon).default}
                       alt={fixPokeApiName(pokemon.name)}
                       className='pokemon-image'
                     />
