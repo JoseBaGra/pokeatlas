@@ -1,3 +1,5 @@
+import { isTauri, saveBlobNative } from './tauri';
+
 /**
  * IndexedDB-backed image cache for Tauri + React apps.
  *
@@ -338,6 +340,109 @@ export async function redownloadImage(
 
   const blob = await cacheDownloadedImage(url, fetched.rawBlob, fetched.hash, fetched.headSignals, quality);
   return { objectUrl: URL.createObjectURL(blob), changed: true };
+}
+
+// ---------------------------------------------------------------------------
+// PNG export / download
+// ---------------------------------------------------------------------------
+
+/** Converts any image Blob to PNG using an off-screen bitmap + canvas. */
+async function convertToPng(blob: Blob): Promise<Blob> {
+  const bitmap = await createImageBitmap(blob);
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D context unavailable');
+
+  ctx.drawImage(bitmap, 0, 0);
+  return canvas.convertToBlob({ type: 'image/png' }); // PNG ignores quality
+}
+
+/** Derives a reasonable filename from a URL, defaulting to `<hostname>.png`. */
+function filenameFromUrl(url: string): string {
+  try {
+    const { pathname, hostname } = new URL(url);
+    const base = pathname.split('/').filter(Boolean).pop();
+    return `${(base ?? hostname).replace(/\.[^./]+$/, '')}.png`;
+  } catch {
+    return 'image.png';
+  }
+}
+
+/** Triggers a browser "Save As" download for the given blob. */
+function triggerDownload(blob: Blob, filename: string): void {
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // Revoke on next tick so the click's navigation has time to pick it up.
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+}
+
+/**
+ * Downloads a cached image as a PNG file, converting on the fly if the
+ * cached blob is WebP (or anything else non-PNG).
+ *
+ * Throws if the image isn't in the cache — call `getCachedImage` /
+ * `redownloadImage` first if you need to guarantee it's there.
+ */
+export async function downloadImageAsPng(url: string, filename?: string): Promise<void> {
+  const record = await dbGet(url);
+  if (!record) {
+    throw new Error(`No cached entry for ${url}; fetch it first with getCachedImage/redownloadImage`);
+  }
+
+  const pngBlob = record.blob.type === 'image/png' ? record.blob : await convertToPng(record.blob);
+
+  if (isTauri) {
+    await saveBlobNative(pngBlob, filename ?? filenameFromUrl(url));
+  } else {
+    triggerDownload(pngBlob, filename ?? filenameFromUrl(url));
+  }
+}
+
+export interface DownloadFirstAvailableOptions extends CacheOptions {
+  /** Passed through to getCachedImage/redownloadImage. */
+  autoRefresh?: boolean;
+  /** Custom filename for the downloaded file. Defaults to one derived from the winning URL. */
+  filename?: string;
+}
+
+/**
+ * Tries each URL in `srcList`, in order, until one resolves successfully
+ * through the image cache, then triggers a PNG download of that image.
+ *
+ * Mirrors the fallback behavior of ImageWithMultipleFallback: each URL is
+ * attempted independently, and a failure on one just moves on to the next.
+ *
+ * @returns the URL that succeeded.
+ * @throws if every URL in the list fails.
+ */
+export async function downloadFirstAvailableImage(
+  srcList: string[],
+  { autoRefresh = false, quality = DEFAULT_QUALITY, minTtlMs = DEFAULT_MIN_TTL_MS, filename }: DownloadFirstAvailableOptions = {},
+): Promise<string> {
+  for (const url of srcList) {
+    try {
+      // Ensure it's actually fetchable/cacheable before committing to it —
+      // this is what "encounters" means: first one that successfully loads.
+      if (autoRefresh) {
+        await redownloadImage(url, { quality, minTtlMs });
+      } else {
+        await getCachedImage(url, { quality });
+      }
+
+      await downloadImageAsPng(url, filename);
+      return url;
+    } catch {
+      // This URL failed (network error, decode error, etc.) — try the next one.
+      continue;
+    }
+  }
+
+  throw new Error(`All ${srcList.length.toString()} image sources failed`);
 }
 
 /** Removes a single image from the cache. */

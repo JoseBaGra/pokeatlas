@@ -181,8 +181,7 @@ const ImageWithMultipleFallback = ({
       {...props}
       style={{
         position: 'relative',
-        width: props.width,
-        height: props.height,
+        ...props.style,
       }}
     >
       {currentSrc !== null && (

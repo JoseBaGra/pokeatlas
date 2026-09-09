@@ -1,5 +1,9 @@
-import type { Pokemonevolution, Pokemonstat } from '@/common/graphql/PokemonQuery';
+import type { DataPokemon, Pokemonevolution, Pokemonstat } from '@/common/graphql/PokemonQuery';
 import { kebabToCapitalized } from './textManipulation';
+import { PokemonData } from './graphql/PokemonByTypeQuery';
+
+const FALLBACK_POKEBALL = '/assets/balls/poke-ball.svg';
+const FALLBACK_ULTRABALL = '/assets/balls/ultra-ball.svg';
 
 export const getPokemonStats = (pokemonStats: Pokemonstat[]) => {
   const stats = { 'hp': 0, 'attack': 0, 'defense': 0, 'special-attack': 0, 'special-defense': 0, 'speed': 0, 'total': 0 };
@@ -259,4 +263,17 @@ export const getPokemonEvolutionMethod = (pokemonForm: string, evolution: Pokemo
   }
 
   return [''];
+};
+
+export const getSpriteUrls = (pokemon: DataPokemon | PokemonData) => {
+  const sprites = pokemon.pokemonsprites[0].sprites;
+  const artwork = sprites.other?.['official-artwork'];
+  const home = sprites.other?.home;
+  const isTerapagosStellar = pokemon.name === 'terapagos-stellar';
+  return {
+    default: [artwork?.front_default ?? 'null1', home?.front_default ?? 'null2', FALLBACK_POKEBALL].filter(Boolean),
+    shiny: [artwork?.front_shiny ?? 'null1', (isTerapagosStellar ? sprites.front_shiny : home?.front_shiny) ?? 'null2', FALLBACK_ULTRABALL].filter(
+      Boolean,
+    ),
+  };
 };

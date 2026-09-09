@@ -2,10 +2,9 @@ import { useEffect, useRef } from 'react';
 import { app } from '@tauri-apps/api';
 import { exit } from '@tauri-apps/plugin-process';
 import { useBackStackStore } from '@/store/backStackStore';
+import { isTauri } from '@/common/tauri';
 
 export function useAndroidBackHandler(delayMs = 2000, onFirstExitPress?: () => void) {
-  const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
-
   const closeTopDialog = useBackStackStore((state) => state.closeTopDialog);
 
   const isRegistered = useRef(false);
