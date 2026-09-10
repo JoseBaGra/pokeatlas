@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "android:build": "tauri android build --target aarch64",
-    "windows:build": "tauri build --target x86_64-pc-windows-gnu --no-bundle"
+    "windows:build": "tauri build --target x86_64-pc-windows-msvc --runner cargo-xwin --no-bundle"
   },
   "dependencies": {
     "@apollo/client": "^4.0.13",

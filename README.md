@@ -22,6 +22,8 @@ PokeAtlas is an Android application that catalogs every Pokémon in existence. Y
 - **Pokémon detail panel** showing:
   - Base stats
   - Abilities
+  - Official artwork, Home render, or sprite (falls back in that order if unavailable), plus shiny variants
+  - Full image viewer with zoom and download capability
   - Evolution chain
   - Alternate forms
 
@@ -81,7 +83,58 @@ pnpm tauri android dev
 pnpm android:build
 ```
 
-### Build for Windows
+### Build for Windows from Linux
+
+This project cross-compiles to Windows using the x86_64-pc-windows-msvc target via cargo-xwin, which downloads the MSVC CRT/SDK headers so you don't need a Windows machine or Wine.
+
+#### 1. Install system dependencies
+
+```bash
+sudo apt install clang lld llvm
+```
+
+This provides `clang` (used as `clang-cl`, the MSVC-compatible C/C++ compiler), `lld` (used as `lld-link`, the MSVC-compatible linker), and the `llvm-rc`/`llvm-ar` tools.
+
+#### 2. Symlink the LLVM tools to their MSVC-style names
+
+`cargo-xwin` expects tools named `clang-cl`, `lld-link`, `llvm-lib`, and `llvm-rc`. On
+Debian/Ubuntu these ship as versioned binaries (e.g. `clang-18`), so create symlinks
+pointing to whatever version you have installed:
+
+```bash
+# Check your installed versions first
+ls /usr/bin/clang-* /usr/bin/lld-* /usr/bin/llvm-ar-* /usr/bin/llvm-rc-*
+
+# Adjust the version numbers below to match, then run:
+sudo ln -sv /usr/bin/clang-18   /usr/local/bin/clang-cl
+sudo ln -sv /usr/bin/lld-18     /usr/local/bin/lld-link
+sudo ln -sv /usr/bin/llvm-ar-18 /usr/local/bin/llvm-lib
+sudo ln -sv /usr/bin/llvm-rc-18 /usr/local/bin/llvm-rc
+```
+
+Verify they resolve:
+
+```bash
+which clang-cl lld-link llvm-lib llvm-rc
+```
+
+#### 3. Install Rust's Windows MSVC target
+
+```bash
+rustup target add x86_64-pc-windows-msvc
+```
+
+#### 4. Install `cargo-xwin`
+
+```bash
+cargo install cargo-xwin
+```
+
+The first build will download the Windows SDK/CRT headers into `~/.cache/cargo-xwin` (one-time download, a few hundred MB).
+
+#### 5. Build
+
+This will generate a standalone .exe (no installer):
 
 ```bash
 pnpm windows:build
@@ -93,6 +146,7 @@ pnpm windows:build
 
 ```
 PokeAtlas/
+├── public/                     # Static assets
 ├── src/                        # React + TypeScript frontend
 │   ├── common/                 # Shared utility functions
 │   │   └── queries/            # GraphQL queries
@@ -105,8 +159,12 @@ PokeAtlas/
 │   └── main.tsx                # Entry point
 ├── src-tauri/                  # Tauri backend (Rust)
 │   ├── src/
+│   │   ├── main.rs             # Rust entry point
+│   │   ├── lib.rs              # Tauri app setup, plugin registration, command handlers
+│   │   └── graphql.rs          # GraphQL schema/resolvers for Pokémon data
+│   ├── resources/
+│   │   └── pokeapi.sqlite3     # Bundled Pokémon database, queried via graphql.rs
 │   └── tauri.conf.json         # Tauri configuration
-├── public/                     # Static assets
 └── package.json
 ```
 
