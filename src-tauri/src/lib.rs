@@ -11,17 +11,22 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager, State};
 
 const DB_FILENAME: &str = "pokeapi.sqlite3";
+const DB_VERSION: &str = "22/9/2025";
 const SEED_DB_BYTES: &[u8] = include_bytes!("../resources/pokeapi.sqlite3");
 
 /// Ensures the local SQLite database exists in the app data directory,
-/// populating it from embedded resources if necessary.
+/// populating it from embedded resources if necessary, and refreshing it
+/// whenever DB_VERSION changes (e.g. after regenerating the seed database).
 fn init_database(app: &AppHandle) -> Result<PathBuf, Box<dyn std::error::Error>> {
     let data_dir = app.path().app_data_dir()?;
     fs::create_dir_all(&data_dir)?;
 
     let db_path = data_dir.join(DB_FILENAME);
-    if !db_path.exists() {
+    let version_path = data_dir.join("pokeapi.version");
+    let current_version = fs::read_to_string(&version_path).unwrap_or_default();
+    if !db_path.exists() || current_version != DB_VERSION {
         fs::write(&db_path, SEED_DB_BYTES)?;
+        fs::write(&version_path, DB_VERSION)?;
     }
 
     Ok(db_path)
@@ -40,7 +45,6 @@ async fn graphql(
 
     let response = schema.execute(request).await;
 
-    // Delegate serialization directly to async-graphql's Response formatter
     serde_json::to_value(response).map_err(|err| err.to_string())
 }
 
