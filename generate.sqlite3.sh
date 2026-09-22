@@ -93,59 +93,95 @@ EOF
 # 5. Populate Sprite URLs
 # ---------------------------------------------------------------------------
 
-log "Generating GitHub raw sprite URLs..."
-uv run python manage.py shell <<'EOF'
-import json
-from pokemon_v2.models import Pokemon, PokemonSprites
+# log "Generating GitHub raw sprite URLs..."
+# uv run python manage.py shell <<'EOF'
+# import json
+# from pokemon_v2.models import Pokemon, PokemonSprites
 
-BASE_URL = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon"
+# BASE_URL = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon"
 
-pokemons = Pokemon.objects.all()
-existing_sprites = {s.pokemon_id: s for s in PokemonSprites.objects.all()}
+# pokemons = Pokemon.objects.all()
+# existing_sprites = {s.pokemon_id: s for s in PokemonSprites.objects.all()}
 
-sprites_to_create = []
-sprites_to_update = []
+# sprites_to_create = []
+# sprites_to_update = []
 
-for pokemon in pokemons:
-    p_id = pokemon.id
-    sprite_json = json.dumps({
-        "front_default": f"{BASE_URL}/{p_id}.png",
-        "front_shiny": f"{BASE_URL}/shiny/{p_id}.png",
-        "back_default": f"{BASE_URL}/back/{p_id}.png",
-        "back_shiny": f"{BASE_URL}/back/shiny/{p_id}.png",
-        "front_female": f"{BASE_URL}/female/{p_id}.png",
-        "front_shiny_female": f"{BASE_URL}/shiny/female/{p_id}.png",
-        "back_female": f"{BASE_URL}/back/female/{p_id}.png",
-        "back_shiny_female": f"{BASE_URL}/back/shiny/female/{p_id}.png",
-        "other": {
-            "official-artwork": {
-                "front_default": f"{BASE_URL}/other/official-artwork/{p_id}.png",
-                "front_shiny": f"{BASE_URL}/other/official-artwork/shiny/{p_id}.png"
-            },
-            "home": {
-                "front_default": f"{BASE_URL}/other/home/{p_id}.png",
-                "front_shiny": f"{BASE_URL}/other/home/shiny/{p_id}.png"
-            }
-        }
-    })
+# for pokemon in pokemons:
+#     p_id = pokemon.id
+#     sprite_json = json.dumps({
+#         "front_default": f"{BASE_URL}/{p_id}.png",
+#         "front_shiny": f"{BASE_URL}/shiny/{p_id}.png",
+#         "back_default": f"{BASE_URL}/back/{p_id}.png",
+#         "back_shiny": f"{BASE_URL}/back/shiny/{p_id}.png",
+#         "front_female": f"{BASE_URL}/female/{p_id}.png",
+#         "front_shiny_female": f"{BASE_URL}/shiny/female/{p_id}.png",
+#         "back_female": f"{BASE_URL}/back/female/{p_id}.png",
+#         "back_shiny_female": f"{BASE_URL}/back/shiny/female/{p_id}.png",
+#         "other": {
+#             "official-artwork": {
+#                 "front_default": f"{BASE_URL}/other/official-artwork/{p_id}.png",
+#                 "front_shiny": f"{BASE_URL}/other/official-artwork/shiny/{p_id}.png"
+#             },
+#             "home": {
+#                 "front_default": f"{BASE_URL}/other/home/{p_id}.png",
+#                 "front_shiny": f"{BASE_URL}/other/home/shiny/{p_id}.png"
+#             }
+#         }
+#     })
 
-    if p_id in existing_sprites:
-        s_obj = existing_sprites[p_id]
-        s_obj.sprites = sprite_json
-        sprites_to_update.append(s_obj)
-    else:
-        sprites_to_create.append(PokemonSprites(pokemon_id=p_id, sprites=sprite_json))
+#     if p_id in existing_sprites:
+#         s_obj = existing_sprites[p_id]
+#         s_obj.sprites = sprite_json
+#         sprites_to_update.append(s_obj)
+#     else:
+#         sprites_to_create.append(PokemonSprites(pokemon_id=p_id, sprites=sprite_json))
 
-if sprites_to_create:
-    PokemonSprites.objects.bulk_create(sprites_to_create)
-if sprites_to_update:
-    PokemonSprites.objects.bulk_update(sprites_to_update, ['sprites'])
+# if sprites_to_create:
+#     PokemonSprites.objects.bulk_create(sprites_to_create)
+# if sprites_to_update:
+#     PokemonSprites.objects.bulk_update(sprites_to_update, ['sprites'])
 
-print(f"Processed sprite URLs for {len(pokemons)} Pokémon.")
-EOF
+# print(f"Processed sprite URLs for {len(pokemons)} Pokémon.")
+# EOF
 
 # ---------------------------------------------------------------------------
-# 6. Database Optimization & Copy to src-tauri/sources/
+# 6. Remove unused tables to reduce file size
+# ---------------------------------------------------------------------------
+
+KEEP_LANGUAGES="(1, 2, 9)"  # 1=ja-Hrkt, 2=ja, 9=en
+
+log "Trimming database to languages $KEEP_LANGUAGES..."
+
+if ! command -v sqlite3 >/dev/null 2>&1; then
+  fail "sqlite3 CLI is required for trimming but was not found."
+fi
+
+TABLES=$(sqlite3 "$DJANGO_SQLITE_FILE" "
+  SELECT m.name FROM sqlite_master m
+  JOIN pragma_table_info(m.name) p
+  WHERE m.type = 'table' AND p.name = 'language_id';
+")
+
+for TABLE in $TABLES; do
+  log "  - trimming $TABLE"
+  sqlite3 "$DJANGO_SQLITE_FILE" "DELETE FROM $TABLE WHERE language_id NOT IN $KEEP_LANGUAGES;"
+done
+
+log "Trimming Pokémon Moves table to latest version group..."
+sqlite3 "$DJANGO_SQLITE_FILE" "DELETE FROM pokemon_v2_pokemonmove
+WHERE version_group_id != (SELECT MAX(id) FROM pokemon_v2_versiongroup);"
+
+log "Dropping unused encounter data..."
+sqlite3 "$DJANGO_SQLITE_FILE" "DROP TABLE IF EXISTS pokemon_v2_encounter;"
+sqlite3 "$DJANGO_SQLITE_FILE" "DROP TABLE IF EXISTS pokemon_v2_encounterconditionvaluemap;"
+sqlite3 "$DJANGO_SQLITE_FILE" "DROP TABLE IF EXISTS pokemon_v2_pokemongameindex;"
+
+log "Dropping unused Pokémon Sprites table..."
+sqlite3 "$DJANGO_SQLITE_FILE" "DROP TABLE IF EXISTS pokemon_v2_pokemonsprites;"
+sqlite3 "$DJANGO_SQLITE_FILE" "VACUUM;"
+
+# ---------------------------------------------------------------------------
+# 7. Database Optimization & Copy to src-tauri/sources/
 # ---------------------------------------------------------------------------
 
 if [ ! -f "$DJANGO_SQLITE_FILE" ]; then
@@ -161,7 +197,7 @@ log "Copying database to $DEST_PATH"
 cp "$DJANGO_SQLITE_FILE" "$DEST_PATH"
 
 # ---------------------------------------------------------------------------
-# 7. Cleanup & Verification
+# 8. Cleanup & Verification
 # ---------------------------------------------------------------------------
 
 cd "$ROOT_DIR"
