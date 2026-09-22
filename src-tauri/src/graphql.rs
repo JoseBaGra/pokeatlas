@@ -100,23 +100,6 @@ fn where_to_sql(where_clause: &serde_json::Value, table_alias: &str) -> String {
     }
 }
 
-// Helper function to force-parse double-escaped or nested JSON strings into a true JSON Object
-fn parse_json_robust(raw: &str) -> serde_json::Value {
-    let mut current =
-        serde_json::from_str::<serde_json::Value>(raw).unwrap_or(serde_json::Value::Null);
-
-    // Keep unwrapping if the DB stored a JSON string inside a JSON string
-    while let serde_json::Value::String(ref s) = current {
-        if let Ok(next) = serde_json::from_str::<serde_json::Value>(s) {
-            current = next;
-        } else {
-            break;
-        }
-    }
-
-    current
-}
-
 // generic { name } wrapper — covers type{name}, stat{name}, item{name}, move{name}, evolutiontrigger{name}
 pub struct Named(pub String);
 #[Object(rename_fields = "snake_case")]
@@ -182,23 +165,35 @@ impl Pokemon {
         .collect()
     }
 
-    async fn pokemonsprites(&self, ctx: &Context<'_>) -> Vec<PokemonSprite> {
-        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
-        let mut stmt = conn.prepare(
-            "SELECT id, pokemon_id, sprites FROM pokemon_v2_pokemonsprites WHERE pokemon_id = ?1"
-        ).unwrap();
-        stmt.query_map([self.id], |r| {
-            let raw: String = r.get(2)?;
-            let parsed_json = parse_json_robust(&raw);
-            Ok(PokemonSprite {
-                id: r.get(0)?,
-                pokemon_id: r.get(1)?,
-                sprites: parsed_json,
-            })
-        })
-        .unwrap()
-        .filter_map(Result::ok)
-        .collect()
+    async fn pokemonsprites(&self, _ctx: &Context<'_>) -> Vec<PokemonSprite> {
+        let base = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon";
+        let id = self.id;
+        let sprites_json = serde_json::json!({
+            "front_default": format!("{base}/{id}.png"),
+            "front_shiny": format!("{base}/shiny/{id}.png"),
+            "back_default": format!("{base}/back/{id}.png"),
+            "back_shiny": format!("{base}/back/shiny/{id}.png"),
+            "front_female": format!("{base}/female/{id}.png"),
+            "front_shiny_female": format!("{base}/shiny/female/{id}.png"),
+            "back_female": format!("{base}/back/female/{id}.png"),
+            "back_shiny_female": format!("{base}/back/shiny/female/{id}.png"),
+            "other": {
+                "official-artwork": {
+                    "front_default": format!("{base}/other/official-artwork/{id}.png"),
+                    "front_shiny": format!("{base}/other/official-artwork/shiny/{id}.png"),
+                },
+                "home": {
+                    "front_default": format!("{base}/other/home/{id}.png"),
+                    "front_shiny": format!("{base}/other/home/shiny/{id}.png"),
+                }
+            }
+        });
+
+        vec![PokemonSprite {
+            id: self.id,
+            pokemon_id: self.id,
+            sprites: sprites_json,
+        }]
     }
 
     async fn pokemonstats(&self, ctx: &Context<'_>) -> Vec<PokemonStatField> {

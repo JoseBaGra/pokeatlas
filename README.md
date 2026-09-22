@@ -83,6 +83,8 @@ pnpm tauri android dev
 pnpm android:build
 ```
 
+This will create APK and AAB files under `/src-tauri/gen/android/app/build/outputs/apk/universal/release/` and copy the APK file to `/dist/`.
+
 ### Build for Windows from Linux
 
 This project cross-compiles to Windows using the x86_64-pc-windows-msvc target via cargo-xwin, which downloads the MSVC CRT/SDK headers so you don't need a Windows machine or Wine.
