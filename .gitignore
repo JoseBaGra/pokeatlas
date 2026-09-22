@@ -24,4 +24,7 @@ dist-ssr
 *.sw?
 
 # Tauri generated mobile project build directories
-src-tauri/gen/
+/src-tauri/gen/
+
+# Pokeapi cloned repo for creating the sqlite3 file
+/pokeapi_temp/
