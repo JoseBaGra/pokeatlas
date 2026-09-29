@@ -9,11 +9,11 @@ import { fixPokeApiName } from '@/common/textManipulation';
 import { useCurrentPokemonId, useLocalStoreActions, useShowShiny } from '@/store/localStore';
 import { useThemeStore } from '@/store/themeStore';
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
-import MagnifyingGlassPlus from '../../../public/assets/fa/magnifying-glass-plus.svg?react';
-import MagnifyingGlassMinus from '../../../public/assets/fa/magnifying-glass-minus.svg?react';
-import Reset from '../../../public/assets/fa/reset.svg?react';
-import Center from '../../../public/assets/fa/center.svg?react';
-import Download from '../../../public/assets/fa/download.svg?react';
+import MagnifyingGlassPlus from '@/assets/fa/magnifying-glass-plus.svg?react';
+import MagnifyingGlassMinus from '@/assets/fa/magnifying-glass-minus.svg?react';
+import Reset from '@/assets/fa/reset.svg?react';
+import Center from '@/assets/fa/center.svg?react';
+import Download from '@/assets/fa/download.svg?react';
 
 export default function PokemonSpriteEnlarger() {
   const currentPokemonId = useCurrentPokemonId();
