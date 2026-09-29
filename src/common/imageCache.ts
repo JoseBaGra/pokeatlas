@@ -1,4 +1,18 @@
+import { createElement } from 'react';
 import { isTauri, saveBlobNative } from './tauri';
+import { toast } from 'react-toastify';
+let isDownloadInProgress = false;
+const DOWNLOAD_TOAST_ID = 'png-download-toast';
+const TOAST_DURATION = 1500;
+
+function toastContent(message: string) {
+  return createElement(
+    'div',
+    { className: 'android-toast-content' },
+    createElement('img', { src: '/favicon.svg', alt: 'app icon', className: 'c' }),
+    createElement('span', { className: 'd' }, message),
+  );
+}
 
 /**
  * IndexedDB-backed image cache for Tauri + React apps.
@@ -385,21 +399,50 @@ function triggerDownload(blob: Blob, filename: string): void {
  * Downloads a cached image as a PNG file, converting on the fly if the
  * cached blob is WebP (or anything else non-PNG).
  *
+ * Only one download can run at a time — calling this again while a
+ * download is already in progress shows a toast and returns immediately
+ * without starting a second one. The lock releases once the in-flight
+ * download settles, whether it succeeds or fails.
+ *
  * Throws if the image isn't in the cache — call `getCachedImage` /
  * `redownloadImage` first if you need to guarantee it's there.
  */
 export async function downloadImageAsPng(url: string, filename?: string): Promise<void> {
-  const record = await dbGet(url);
-  if (!record) {
-    throw new Error(`No cached entry for ${url}; fetch it first with getCachedImage/redownloadImage`);
+  if (isDownloadInProgress) {
+    toast(toastContent('A download is already in progress'), { toastId: DOWNLOAD_TOAST_ID, autoClose: TOAST_DURATION });
+    return;
   }
 
-  const pngBlob = record.blob.type === 'image/png' ? record.blob : await convertToPng(record.blob);
+  isDownloadInProgress = true;
 
-  if (isTauri) {
-    await saveBlobNative(pngBlob, filename ?? filenameFromUrl(url));
-  } else {
-    triggerDownload(pngBlob, filename ?? filenameFromUrl(url));
+  toast(toastContent('Downloading image'), { toastId: DOWNLOAD_TOAST_ID, autoClose: TOAST_DURATION });
+
+  try {
+    const record = await dbGet(url);
+    if (!record) {
+      throw new Error(`No cached entry for ${url}; fetch it first with getCachedImage/redownloadImage`);
+    }
+
+    const pngBlob = record.blob.type === 'image/png' ? record.blob : await convertToPng(record.blob);
+
+    if (isTauri) {
+      await saveBlobNative(pngBlob, filename ?? filenameFromUrl(url));
+    } else {
+      triggerDownload(pngBlob, filename ?? filenameFromUrl(url));
+    }
+
+    toast.update(DOWNLOAD_TOAST_ID, {
+      render: toastContent('Download complete'),
+      autoClose: TOAST_DURATION,
+    });
+  } catch (err) {
+    toast.update(DOWNLOAD_TOAST_ID, {
+      render: toastContent('Download failed. Please try again.'),
+      autoClose: TOAST_DURATION,
+    });
+    throw err;
+  } finally {
+    isDownloadInProgress = false;
   }
 }
 
