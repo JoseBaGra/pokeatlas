@@ -1,7 +1,9 @@
+<!-- markdownlint-disable MD033 -->
 <h1 align="center">
   <img src="app-icon.png" width="100" alt="App Icon"> 
   <div align="center">PokeAtlas</div>
 </h1>
+<!-- markdownlint-enable MD033 -->
 
 > A Pokémon explorer for Android — search, browse, and dive deep into every Pokémon ever made.
 
@@ -85,6 +87,19 @@ pnpm android:build
 
 This will create APK and AAB files under `/src-tauri/gen/android/app/build/outputs/apk/universal/release/` and copy the APK file to `/dist/`.
 
+#### Android release signing
+
+The Android Gradle build reads release-signing settings from a `.env` file in the repository root. Create that file with the values for your own keystore:
+
+```dotenv
+ANDROID_KEYSTORE_FILE=/absolute/path/to/your/upload-keystore.jks
+ANDROID_KEYSTORE_PASSWORD=your-keystore-password
+ANDROID_KEY_ALIAS=your-key-alias
+```
+
+The keystore password is also used as the key password. Keep `.env` local; it is ignored by Git and must not be committed. Debug builds do not require these settings, but release builds do.
+
+
 ### Build for Windows from Linux
 
 This project cross-compiles to Windows using the x86_64-pc-windows-msvc target via cargo-xwin, which downloads the MSVC CRT/SDK headers so you don't need a Windows machine or Wine.
@@ -146,7 +161,7 @@ pnpm windows:build
 
 ## Project Structure
 
-```
+```text
 PokeAtlas/
 ├── public/                     # Static assets
 ├── src/                        # React + TypeScript frontend

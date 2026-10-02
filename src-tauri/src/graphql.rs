@@ -53,7 +53,8 @@ fn scalar_condition(column: &str, val: &serde_json::Value) -> String {
 }
 
 // Handles the specific `where` shapes used by this app's queries:
-// _and / _or, id/name scalar filters, and a `pokemontypes: { type_id: { _eq } }` relation filter.
+// _and / _or, id/name/language_id/pokemon_species_id scalar filters,
+// and a `pokemontypes: { type_id: { _eq } }` relation filter.
 fn where_to_sql(where_clause: &serde_json::Value, table_alias: &str) -> String {
     let serde_json::Value::Object(map) = where_clause else {
         return "1=1".to_string();
@@ -81,6 +82,10 @@ fn where_to_sql(where_clause: &serde_json::Value, table_alias: &str) -> String {
                 &format!("{}.language_id", table_alias),
                 val,
             )),
+            "pokemon_species_id" => clauses.push(scalar_condition(
+                &format!("{}.pokemon_species_id", table_alias),
+                val,
+            )),
             "pokemontypes" => {
                 if let Some(type_id_cond) = val.get("type_id") {
                     let cond = scalar_condition("pt.type_id", type_id_cond);
@@ -98,6 +103,31 @@ fn where_to_sql(where_clause: &serde_json::Value, table_alias: &str) -> String {
     } else {
         clauses.join(" AND ")
     }
+}
+
+/// Builds an `ORDER BY` fragment from a Hasura-style `order_by` argument,
+/// restricted to a whitelist of allowed columns to avoid SQL injection
+/// via arbitrary field names. Falls back to `default ASC` otherwise.
+fn order_by_sql(
+    order_by: &Option<async_graphql::Json<serde_json::Value>>,
+    allowed_columns: &[&str],
+    default: &str,
+) -> String {
+    if let Some(async_graphql::Json(v)) = order_by {
+        if let Some(obj) = v.as_object() {
+            if let Some((field, dir)) = obj.iter().next() {
+                if allowed_columns.contains(&field.as_str()) {
+                    let dir_sql = if dir.as_str() == Some("desc") {
+                        "DESC"
+                    } else {
+                        "ASC"
+                    };
+                    return format!("{field} {dir_sql}");
+                }
+            }
+        }
+    }
+    format!("{default} ASC")
 }
 
 // generic { name } wrapper — covers type{name}, stat{name}, item{name}, move{name}, evolutiontrigger{name}
@@ -248,6 +278,24 @@ impl Pokemon {
             },
         )
         .ok()
+    }
+
+    async fn pokemonforms(&self, ctx: &Context<'_>) -> Vec<PokemonFormSummary> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
+        let mut stmt = match conn
+            .prepare("SELECT id, pokemon_id FROM pokemon_v2_pokemonform WHERE pokemon_id = ?1")
+        {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        stmt.query_map([self.id], |r| {
+            Ok(PokemonFormSummary {
+                id: r.get(0)?,
+                pokemon_id: r.get(1)?,
+            })
+        })
+        .map(|iter| iter.filter_map(Result::ok).collect())
+        .unwrap_or_default()
     }
 }
 
@@ -642,6 +690,76 @@ impl PokemonEvolution {
     }
 }
 
+// ---------- Pokemon forms (species-level summary + flavor text) ----------
+
+pub struct PokemonFormSummary {
+    pub id: i64,
+    pub pokemon_id: i64,
+}
+#[Object(rename_fields = "snake_case")]
+impl PokemonFormSummary {
+    async fn id(&self) -> i64 {
+        self.id
+    }
+    async fn pokemon_id(&self) -> i64 {
+        self.pokemon_id
+    }
+
+    async fn pokemonformflavortexts(
+        &self,
+        ctx: &Context<'_>,
+        r#where: Option<async_graphql::Json<serde_json::Value>>,
+        limit: Option<i64>,
+    ) -> Vec<PokemonFormFlavorText> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
+        let where_json = r#where.map(|Json(v)| v).unwrap_or(serde_json::json!({}));
+        let condition = where_to_sql(&where_json, "pokemon_v2_pokemonformflavortext");
+        let limit_sql = limit.map(|l| format!("LIMIT {l}")).unwrap_or_default();
+        let sql = format!(
+            "SELECT id, flavor_text FROM pokemon_v2_pokemonformflavortext
+             WHERE pokemon_form_id = ?1 AND {condition} {limit_sql}"
+        );
+        let mut stmt = match conn.prepare(&sql) {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        stmt.query_map([self.id], |r| {
+            Ok(PokemonFormFlavorText {
+                id: r.get(0)?,
+                flavor_text: r.get(1)?,
+            })
+        })
+        .map(|iter| iter.filter_map(Result::ok).collect())
+        .unwrap_or_default()
+    }
+}
+
+pub struct PokemonFormFlavorText {
+    pub id: i64,
+    pub flavor_text: String,
+}
+#[Object(rename_fields = "snake_case")]
+impl PokemonFormFlavorText {
+    async fn id(&self) -> i64 {
+        self.id
+    }
+    async fn flavor_text(&self) -> &str {
+        &self.flavor_text
+    }
+}
+
+// ---------- Species-level flavor text (top-level query) ----------
+
+pub struct SpeciesFlavorText {
+    pub flavor_text: String,
+}
+#[Object(rename_fields = "snake_case")]
+impl SpeciesFlavorText {
+    async fn flavor_text(&self) -> &str {
+        &self.flavor_text
+    }
+}
+
 // ---------- Type effectiveness ----------
 
 pub struct TypeInfo {
@@ -761,6 +879,36 @@ impl QueryRoot {
             Ok(TypeInfo {
                 id: r.get(0)?,
                 name: r.get(1)?,
+            })
+        })
+        .map(|iter| iter.filter_map(Result::ok).collect())
+        .unwrap_or_default()
+    }
+
+    async fn pokemonspeciesflavortext(
+        &self,
+        ctx: &Context<'_>,
+        r#where: Option<Json<serde_json::Value>>,
+        limit: Option<i64>,
+        #[graphql(name = "order_by")] order_by: Option<Json<serde_json::Value>>,
+    ) -> Vec<SpeciesFlavorText> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
+        let where_json = r#where.map(|Json(v)| v).unwrap_or(serde_json::json!({}));
+        let condition = where_to_sql(&where_json, "pokemon_v2_pokemonspeciesflavortext");
+        let order_sql = order_by_sql(&order_by, &["version_id", "id"], "id");
+        let limit_sql = limit.map(|l| format!("LIMIT {l}")).unwrap_or_default();
+
+        let sql = format!(
+            "SELECT flavor_text FROM pokemon_v2_pokemonspeciesflavortext
+             WHERE {condition} ORDER BY {order_sql} {limit_sql}"
+        );
+        let mut stmt = match conn.prepare(&sql) {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        stmt.query_map([], |r| {
+            Ok(SpeciesFlavorText {
+                flavor_text: r.get(0)?,
             })
         })
         .map(|iter| iter.filter_map(Result::ok).collect())

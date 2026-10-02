@@ -180,6 +180,32 @@ log "Dropping unused Pokémon Sprites table..."
 sqlite3 "$DJANGO_SQLITE_FILE" "DROP TABLE IF EXISTS pokemon_v2_pokemonsprites;"
 sqlite3 "$DJANGO_SQLITE_FILE" "VACUUM;"
 
+log "Trimming flavor text to latest version per species/language..."
+sqlite3 "$DJANGO_SQLITE_FILE" "
+DELETE FROM pokemon_v2_pokemonspeciesflavortext
+WHERE id NOT IN (
+  SELECT id FROM (
+    SELECT id, ROW_NUMBER() OVER (
+      PARTITION BY pokemon_species_id, language_id
+      ORDER BY version_id DESC
+    ) AS rn
+    FROM pokemon_v2_pokemonspeciesflavortext
+  ) WHERE rn = 1
+);
+"
+
+log "Dropping unused tables..."
+sqlite3 "$DJANGO_SQLITE_FILE" "
+DROP TABLE IF EXISTS pokemon_v2_moveflavortext;
+DROP TABLE IF EXISTS pokemon_v2_itemflavortext;
+DROP TABLE IF EXISTS pokemon_v2_itemeffecttext;
+DROP TABLE IF EXISTS pokemon_v2_itemsprites;
+DROP TABLE IF EXISTS pokemon_v2_moveeffecteffecttext;
+DROP TABLE IF EXISTS pokemon_v2_pokemoncries;
+DROP TABLE IF EXISTS pokemon_v2_pokemonformsprites;
+DROP TABLE IF EXISTS pokemon_v2_abilityflavortext;
+"
+
 # ---------------------------------------------------------------------------
 # 7. Database Optimization & Copy to src-tauri/sources/
 # ---------------------------------------------------------------------------
