@@ -426,7 +426,14 @@ export async function downloadImageAsPng(url: string, filename?: string): Promis
     const pngBlob = record.blob.type === 'image/png' ? record.blob : await convertToPng(record.blob);
 
     if (isTauri) {
-      await saveBlobNative(pngBlob, filename ?? filenameFromUrl(url));
+      const savedPath = await saveBlobNative(pngBlob, filename ?? filenameFromUrl(url));
+      if (savedPath === null) {
+        toast.update(DOWNLOAD_TOAST_ID, {
+          render: toastContent('Download cancelled'),
+          autoClose: 2000,
+        });
+        return;
+      }
     } else {
       triggerDownload(pngBlob, filename ?? filenameFromUrl(url));
     }
