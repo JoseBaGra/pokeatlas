@@ -112,14 +112,16 @@ const PokemonDescription = () => {
   const primaryType = pokemon.pokemontypes[0].type.name;
   const secondaryType = pokemon.pokemontypes[1]?.type.name ?? primaryType;
   const { default: defaultUrls, shiny: shinyUrls } = getSpriteUrls(pokemon);
+  const pokemonFlavorText =
+    data?.pokemonspeciesflavortext?.[0]?.flavor_text || pokemon.pokemonforms?.[0].pokemonformflavortexts?.[0]?.flavor_text || '';
 
   return (
     <div className='pokemon-description-container'>
       <div className='pokemon-description-data'>
         <div className='pokemon-description-data-text'>
           <p className='pokemon-description-name'>
-            <span>{'#' + pokemon.pokemon_species_id.toString().padStart(4, '0')}</span>
-            <span>{pokemonName}</span>
+            <span className='pokemon-description-name-id'>{'#' + pokemon.pokemon_species_id.toString().padStart(4, '0')}</span>
+            <span className='pokemon-description-name-text'>{pokemonName}</span>
           </p>
           {pokemonJapaneseName && (
             <p className='pokemon-description-name-japanese'>
@@ -129,15 +131,16 @@ const PokemonDescription = () => {
               )}
             </p>
           )}
+          <p className='pokemon-description-flavor-text'>{pokemonFlavorText}</p>
 
           <div className='pokemon-description-types'>
             <TypeLabel text={primaryType} />
             {secondaryType !== primaryType && <TypeLabel text={secondaryType} />}
           </div>
-          <p>
+          <p className='pokemon-description-height-weight'>
             Height: {heightM}m ({metersToFeetInches(heightM)})
           </p>
-          <p>
+          <p className='pokemon-description-height-weight'>
             Weight: {weightKg}kg ({kgToLbs(weightKg)}lbs)
           </p>
         </div>

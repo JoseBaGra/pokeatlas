@@ -2,123 +2,138 @@ import { gql } from '@apollo/client';
 import { unwantedPokemon } from './commons';
 
 export interface PokemonWithEvolutions {
-  pokemon: DataPokemon[];
+  pokemon: Pokemon[];
+  pokemonspeciesflavortext: SpeciesFlavorText[];
 }
 
-export interface DataPokemon {
+export interface SpeciesFlavorText {
+  flavor_text: string;
+}
+
+export interface Pokemon {
   id: number;
   pokemon_species_id: number;
   name: string;
   height: number;
   weight: number;
-  pokemonabilities: Pokemonability[];
-  pokemontypes: Pokemontype[];
-  pokemonstats: Pokemonstat[];
-  pokemonsprites: Pokemonsprite[];
-  pokemonspecy: PokemonPokemonspecy;
+  pokemontypes: PokemonType[];
+  pokemonabilities: PokemonAbility[];
+  pokemonstats: PokemonStat[];
+  pokemonsprites: PokemonSprites[];
+  pokemonspecy: PokemonSpecies;
+  pokemonforms: PokemonFormSummary[];
 }
 
-export interface PokemonSpeciesNames {
+export interface NamedResource {
   name: string;
 }
 
-export interface PokemonPokemonspecy {
-  pokemonspeciesnames: PokemonSpeciesNames[];
-  evolution_chain_id: number;
-  evolutionchain: Evolutionchain;
-}
-
-export interface Evolutionchain {
-  pokemonspecies: PokemonspecyElement[];
-}
-
-export interface PokemonspecyElement {
-  id: number;
-  name: string;
-  evolves_from_species_id: number | null;
-  pokemons: PokemonspecyPokemon[];
-  pokemonevolutions: Pokemonevolution[];
-}
-
-export interface Pokemonevolution {
-  min_level: number;
-  min_happiness: null;
-  min_beauty: null;
-  min_affection: null;
-  time_of_day: string;
-  gender_id: null;
-  item: Stat;
-  location: null;
-  move: Stat;
-  evolutiontrigger: Stat;
-}
-
-export interface Stat {
-  name: string;
-}
-
-export interface PokemonspecyPokemon {
-  pokemonforms: Pokemonform[];
-}
-
-export interface Pokemonform {
-  id: number;
-  name: string;
-  form_name: string;
-  is_mega: boolean;
-  is_battle_only: boolean;
-  is_default: boolean;
-  pokemon: DataPokemon;
-}
-
-export interface Pokemonsprite {
-  sprites: Sprites;
-}
-
-export interface Sprites {
-  other: Other;
-  back_shiny: string;
-  back_female: null | string;
-  front_shiny: string;
-  back_default: string;
-  front_female: null | string;
-  front_default: string;
-  back_shiny_female: null | string;
-  front_shiny_female: null | string;
-}
-
-export interface Other {
-  'official-artwork': OfficialArtwork;
-  'home': OfficialArtwork;
-}
-
-export interface OfficialArtwork {
-  front_shiny: string;
-  front_default: string;
-}
-
-export interface Pokemonstat {
-  base_stat: number;
-  stat: Stat;
-}
-
-export interface Pokemontype {
+export interface PokemonType {
   type_id: number;
-  type: Stat;
+  type: NamedResource;
 }
 
-export interface Pokemonability {
+export interface PokemonStat {
+  base_stat: number;
+  stat: NamedResource;
+}
+
+export interface PokemonAbility {
   is_hidden: boolean;
   ability: Ability;
 }
 
 export interface Ability {
   name: string;
-  abilityeffecttexts: Abilityeffecttext[];
+  abilityeffecttexts: AbilityEffectText[];
 }
 
-export interface Abilityeffecttext {
+export interface AbilityEffectText {
   short_effect: string;
+}
+
+export interface PokemonSprites {
+  sprites: Sprites;
+}
+
+export interface Sprites {
+  front_default: string;
+  front_shiny: string;
+  front_female: null | string;
+  front_shiny_female: null | string;
+  back_default: string;
+  back_shiny: string;
+  back_female: null | string;
+  back_shiny_female: null | string;
+  other: OtherSprites;
+}
+
+export interface OtherSprites {
+  'official-artwork': FrontSprites;
+  'home': FrontSprites;
+}
+
+export interface FrontSprites {
+  front_default: string;
+  front_shiny: string;
+}
+
+export interface PokemonFormSummary {
+  id: number;
+  pokemonformflavortexts: PokemonFormFlavorText[];
+}
+
+export interface PokemonFormFlavorText {
+  flavor_text: string;
+}
+
+export interface PokemonSpecies {
+  pokemonspeciesnames: SpeciesName[];
+  evolution_chain_id: number;
+  evolutionchain: EvolutionChain;
+}
+
+export interface SpeciesName {
+  name: string;
+}
+
+export interface EvolutionChain {
+  pokemonspecies: EvolutionChainSpecies[];
+}
+
+export interface EvolutionChainSpecies {
+  id: number;
+  name: string;
+  evolves_from_species_id: number | null;
+  pokemonevolutions: PokemonEvolution[];
+  pokemons: EvolutionChainPokemon[];
+}
+
+export interface PokemonEvolution {
+  min_level: number;
+  min_happiness: null;
+  min_beauty: null;
+  min_affection: null;
+  time_of_day: string;
+  gender_id: null;
+  item: NamedResource;
+  location: null;
+  move: NamedResource;
+  evolutiontrigger: NamedResource;
+}
+
+export interface EvolutionChainPokemon {
+  pokemonforms: PokemonForm[];
+}
+
+export interface PokemonForm {
+  id: number;
+  name: string;
+  form_name: string;
+  is_default: boolean;
+  is_mega: boolean;
+  is_battle_only: boolean;
+  pokemon: Pokemon;
 }
 
 export const getPokemonWithEvolutions = gql`
@@ -227,6 +242,25 @@ export const getPokemonWithEvolutions = gql`
           }
         }
       }
+      pokemonforms {
+        id
+        pokemonformflavortexts(where: { language_id: { _eq: 9 } } , limit: 1) {
+          id
+          flavor_text
+        }
+      }
+    }
+    pokemonspeciesflavortext (
+      where: {
+        _and: [
+          { pokemon_species_id: { _eq: $pokemonId } }
+          { language_id: { _eq: 9 } }
+        ]
+      }
+      limit: 1
+      order_by: { version_id: desc }
+    ) {
+      flavor_text
     }
   }
 `;
