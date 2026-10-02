@@ -1,7 +1,9 @@
+<!-- markdownlint-disable MD033 -->
 <h1 align="center">
   <img src="app-icon.png" width="100" alt="App Icon"> 
   <div align="center">PokeAtlas</div>
 </h1>
+<!-- markdownlint-enable MD033 -->
 
 > A Pokémon explorer for Android — search, browse, and dive deep into every Pokémon ever made.
 
@@ -146,7 +148,7 @@ pnpm windows:build
 
 ## Project Structure
 
-```
+```text
 PokeAtlas/
 ├── public/                     # Static assets
 ├── src/                        # React + TypeScript frontend
