@@ -8,7 +8,9 @@ import { invoke } from '@tauri-apps/api/core';
 import { type ExecutionResult } from 'graphql';
 import { useThemeStore } from '@/store/themeStore.ts';
 import App from './App.tsx';
+import './styles/normalize.css';
 import './index.css';
+import './styles/fonts.css';
 import { isTauri } from './common/tauri.ts';
 
 const theme = useThemeStore.getState().theme;

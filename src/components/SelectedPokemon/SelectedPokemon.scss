@@ -18,6 +18,14 @@ $button-padding: 0.5rem;
     content: none;
   }
 
+  &-id {
+    font-family: 'Futura', 'Futura PT', 'Century Gothic', 'Trebuchet MS', sans-serif;
+  }
+
+  &-name {
+    font-weight: bold;
+  }
+
   &-dialog {
     &-container {
       height: 80vh;

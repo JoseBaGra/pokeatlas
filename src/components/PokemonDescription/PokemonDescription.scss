@@ -21,19 +21,34 @@
     font-size: 1.5rem;
     line-height: 1.75rem;
     display: flex;
+    align-items: baseline;
     gap: 0.5rem;
     font-weight: bold;
   }
 
+  &-name-id {
+    font-family: 'Futura', 'Futura PT', 'Century Gothic', 'Trebuchet MS', sans-serif;
+  }
+
+  &-name-text {
+    font-weight: 700;
+  }
+
   &-name-japanese {
+    font-family: 'Shin Go Pro', 'Hiragino Sans', 'Yu Gothic', Meiryo, sans-serif;
+    font-weight: 700;
     display: flex;
     flex-wrap: wrap;
-    font-style: italic;
     gap: 0.5rem;
 
     &-romanji {
-      font-weight: 200;
+      font-weight: 300;
     }
+  }
+
+  &-flavor-text {
+    font-family: 'Optima LT Std', Optima, 'Segoe UI', sans-serif;
+    padding-block: 0.5rem;
   }
 
   &-types {
@@ -48,6 +63,10 @@
     .type-label_icon {
       height: 1.5rem;
     }
+  }
+
+  &-height-weight {
+    font-family: 'Frutiger LT Std', Frutiger, 'Segoe UI', sans-serif;
   }
 
   &-sprite {
@@ -91,7 +110,6 @@
     height: 1.5rem;
     right: 1rem;
     z-index: 1;
-    opacity: 0.5;
   }
 
   &-sprite-dialog {

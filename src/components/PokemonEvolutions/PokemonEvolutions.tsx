@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@apollo/client/react';
 import {
   getPokemonWithEvolutions,
-  type Pokemonevolution,
-  type Pokemontype,
+  type PokemonEvolution,
+  type PokemonType,
   type PokemonWithEvolutions,
   type Sprites,
 } from '@/common/graphql/PokemonQuery';
@@ -54,10 +54,10 @@ const STAT_DEFINITIONS = [
 interface Forms {
   id: string;
   name: string;
-  types: Pokemontype[];
+  types: PokemonType[];
   stats: pokemonStats;
   sprites: Sprites;
-  evolution: Pokemonevolution;
+  evolution: PokemonEvolution;
 }
 
 interface PokemonEvolutions {
