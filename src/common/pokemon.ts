@@ -1,11 +1,11 @@
-import type { DataPokemon, Pokemonevolution, Pokemonstat } from '@/common/graphql/PokemonQuery';
+import type { Pokemon, PokemonEvolution, PokemonStat } from '@/common/graphql/PokemonQuery';
 import { kebabToCapitalized } from './textManipulation';
 import { PokemonData } from './graphql/PokemonByTypeQuery';
 
 const FALLBACK_POKEBALL = '/assets/balls/poke-ball.svg';
 const FALLBACK_ULTRABALL = '/assets/balls/ultra-ball.svg';
 
-export const getPokemonStats = (pokemonStats: Pokemonstat[]) => {
+export const getPokemonStats = (pokemonStats: PokemonStat[]) => {
   const stats = { 'hp': 0, 'attack': 0, 'defense': 0, 'special-attack': 0, 'special-defense': 0, 'speed': 0, 'total': 0 };
   let total = 0;
   pokemonStats.forEach((stat) => {
@@ -231,7 +231,7 @@ const EVOLUTION_METHOD_EXCEPTIONS = new Map([
 
 const GENDER_SUFFIX: Record<number, string> = { 1: ' Female only', 2: ' Male only' };
 
-export const getPokemonEvolutionMethod = (pokemonForm: string, evolution: Pokemonevolution): string[] => {
+export const getPokemonEvolutionMethod = (pokemonForm: string, evolution: PokemonEvolution): string[] => {
   if (EVOLUTION_METHOD_EXCEPTIONS.has(pokemonForm)) {
     return EVOLUTION_METHOD_EXCEPTIONS.get(pokemonForm) ?? [];
   }
@@ -265,7 +265,7 @@ export const getPokemonEvolutionMethod = (pokemonForm: string, evolution: Pokemo
   return [''];
 };
 
-export const getSpriteUrls = (pokemon: DataPokemon | PokemonData) => {
+export const getSpriteUrls = (pokemon: Pokemon | PokemonData) => {
   const sprites = pokemon.pokemonsprites[0].sprites;
   const artwork = sprites.other?.['official-artwork'];
   const home = sprites.other?.home;
