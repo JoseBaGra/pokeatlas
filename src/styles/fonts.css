@@ -1,0 +1,89 @@
+/* Base Font */
+@font-face {
+  font-family: 'Gill Sans';
+  src: url('../assets/fonts/GillSans-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Gill Sans';
+  src: url('../assets/fonts/GillSans-Italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Gill Sans';
+  src: url('../assets/fonts/GillSans-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Gill Sans';
+  src: url('../assets/fonts/GillSans-BoldItalic.ttf') format('truetype');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* Pokédex Description */
+@font-face {
+  font-family: 'Optima LT Std';
+  src: url('../assets/fonts/OptimaLTStd.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Info text */
+@font-face {
+  font-family: 'Frutiger LT Std';
+  src: url('../assets/fonts/FrutigerLTStd-Roman.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Dex Number */
+@font-face {
+  font-family: 'Futura';
+  src: url('../assets/fonts/Futura Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Japanese Characters */
+@font-face {
+  font-family: 'Shin Go Pro';
+  src: url('../assets/fonts/ShinGoProLight.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Shin Go Pro';
+  src: url('../assets/fonts/ShinGoPro-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Shin Go Pro';
+  src: url('../assets/fonts/ShinGoProBold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+body {
+  font-family: 'Gill Sans', 'Gill Sans MT', Calibri, sans-serif;
+}
+
+:root {
+  --chakra-fonts-body: 'Gill Sans', 'Gill Sans MT', Calibri, sans-serif;
+}
