@@ -65,6 +65,10 @@ Follow the official [Tauri Android setup guide](https://tauri.app/distribute/goo
 pnpm install
 ```
 
+### Formatting
+
+Pre-commit hooks format staged frontend and configuration files with Prettier and Rust files with rustfmt. They are installed by `pnpm install`.
+
 ### Run in development
 
 For development, running as a web app is recommended — it has faster build times and a quicker feedback loop:
@@ -149,26 +153,31 @@ pnpm windows:build
 ## Project Structure
 
 ```text
-PokeAtlas/
-├── public/                     # Static assets
-├── src/                        # React + TypeScript frontend
-│   ├── common/                 # Shared utility functions
-│   │   └── queries/            # GraphQL queries
-│   ├── components/             # UI components
-│   ├── data/                   # Static Pokémon names and IDs for API calls
-│   ├── hooks/                  # Custom React hooks
-│   ├── store/                  # Zustand-based state stores
-│   ├── styles/                 # Global SCSS mixins and variables
-│   ├── types/                  # TypeScript types for Pokémon types, names, and IDs
-│   └── main.tsx                # Entry point
-├── src-tauri/                  # Tauri backend (Rust)
-│   ├── src/
-│   │   ├── main.rs             # Rust entry point
-│   │   ├── lib.rs              # Tauri app setup, plugin registration, command handlers
-│   │   └── graphql.rs          # GraphQL schema/resolvers for Pokémon data
-│   ├── resources/
-│   │   └── pokeapi.sqlite3     # Bundled Pokémon database, queried via graphql.rs
-│   └── tauri.conf.json         # Tauri configuration
+pokeatlas/
+├── public/                     # Static web assets
+├── scripts/                    # Build and packaging scripts
+├── src/                         # React + TypeScript frontend
+│   ├── assets/                  # Fonts, icons, and Poké Ball SVGs
+│   ├── common/
+│   │   └── graphql/             # GraphQL query definitions
+│   ├── components/
+│   ├── config/                  # Frontend configuration
+│   ├── data/                    # Pokémon names and IDs
+│   ├── hooks/
+│   ├── store/                   # Zustand stores
+│   ├── styles/
+│   ├── types/
+│   ├── App.tsx
+│   └── main.tsx
+├── src-tauri/                   # Tauri backend
+│   ├── capabilities/
+│   ├── icons/
+│   ├── resources/               # Bundled Pokémon SQLite database
+│   ├── src/                     # Rust app and GraphQL resolvers
+│   └── tauri.conf.json
+├── .husky/pre-commit            # Staged-file formatting hook
+├── .prettierrc.json
+├── rustfmt.toml
 └── package.json
 ```
 
