@@ -1,9 +1,21 @@
 import { useCurrentPokemonId, useLocalStoreActions } from '@/store/localStore';
 import { useQuery } from '@apollo/client/react';
-import { getPokemonWithEvolutions, type PokemonWithEvolutions } from '@/common/graphql/PokemonQuery';
+import {
+  getPokemonWithEvolutions,
+  type PokemonWithEvolutions,
+} from '@/common/graphql/PokemonQuery';
 import { getSpriteUrls } from '@/common/pokemon';
 import { fixPokeApiName } from '@/common/textManipulation';
-import { Button, CloseButton, Dialog, Portal, Spinner, Tabs, useDisclosure, useTabs } from '@chakra-ui/react';
+import {
+  Button,
+  CloseButton,
+  Dialog,
+  Portal,
+  Spinner,
+  Tabs,
+  useDisclosure,
+  useTabs,
+} from '@chakra-ui/react';
 import './SelectedPokemon.scss';
 import { useEffect } from 'react';
 import type { PokemonType } from '@/types/types';
@@ -51,9 +63,20 @@ function SelectedPokemon() {
   if (!pokemon && !loading) return null;
 
   return (
-    <Dialog.Root placement='center' motionPreset='slide-in-bottom' size='xl' open={open} onEscapeKeyDown={onClose} onInteractOutside={onClose}>
+    <Dialog.Root
+      placement='center'
+      motionPreset='slide-in-bottom'
+      size='xl'
+      open={open}
+      onEscapeKeyDown={onClose}
+      onInteractOutside={onClose}
+    >
       <Dialog.Trigger asChild>
-        <Button className={`pokemon-button ${buttonClass} ${loading ? 'pokemon-button--loading' : ''}`} disabled={loading} onClick={openDialog}>
+        <Button
+          className={`pokemon-button ${buttonClass} ${loading ? 'pokemon-button--loading' : ''}`}
+          disabled={loading}
+          onClick={openDialog}
+        >
           {loading || !pokemon ? (
             <Spinner />
           ) : (
@@ -64,10 +87,16 @@ function SelectedPokemon() {
                 alt={`${fixPokeApiName(pokemon.name || '')}`}
               />
               <span className='pokemon-button-text'>
-                <span className='pokemon-button-id'>{'#' + pokemon.pokemon_species_id.toString().padStart(4, '0')}</span>
+                <span className='pokemon-button-id'>
+                  {'#' + pokemon.pokemon_species_id.toString().padStart(4, '0')}
+                </span>
                 <span className='pokemon-button-name'>{fixPokeApiName(pokemon.name || '')}</span>
               </span>
-              <img className='pokemon-button-ellipsis' src='/assets/icons/ellipsis.svg' alt='ellipsis icon' />
+              <img
+                className='pokemon-button-ellipsis'
+                src='/assets/icons/ellipsis.svg'
+                alt='ellipsis icon'
+              />
             </>
           )}
         </Button>

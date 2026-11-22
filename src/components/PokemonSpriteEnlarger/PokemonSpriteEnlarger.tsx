@@ -42,20 +42,35 @@ export default function PokemonSpriteEnlarger() {
       {({ zoomIn, zoomOut, resetTransform, centerView }) => (
         <div className='sprite-enlarger-image-container sprite-enlarger-image'>
           <div className='sprite-enlarger-tools'>
-            <button onClick={() => zoomIn()} className='sprite-enlarger-button sprite-enlarger-tool-icon'>
+            <button
+              onClick={() => zoomIn()}
+              className='sprite-enlarger-button sprite-enlarger-tool-icon'
+            >
               <MagnifyingGlassPlus className='themed-colored-icon' />
             </button>
-            <button onClick={() => zoomOut()} className='sprite-enlarger-button sprite-enlarger-tool-icon'>
+            <button
+              onClick={() => zoomOut()}
+              className='sprite-enlarger-button sprite-enlarger-tool-icon'
+            >
               <MagnifyingGlassMinus className='themed-colored-icon' />
             </button>
-            <button onClick={() => resetTransform()} className='sprite-enlarger-button sprite-enlarger-tool-icon'>
+            <button
+              onClick={() => resetTransform()}
+              className='sprite-enlarger-button sprite-enlarger-tool-icon'
+            >
               <Reset className='themed-colored-icon' />
             </button>
-            <button onClick={() => centerView()} className='sprite-enlarger-button sprite-enlarger-tool-icon'>
+            <button
+              onClick={() => centerView()}
+              className='sprite-enlarger-button sprite-enlarger-tool-icon'
+            >
               <Center className='themed-colored-icon' />
             </button>
           </div>
-          <TransformComponent wrapperClass='sprite-enlarger-image' contentClass='sprite-enlarger-image'>
+          <TransformComponent
+            wrapperClass='sprite-enlarger-image'
+            contentClass='sprite-enlarger-image'
+          >
             <ImageWithMultipleFallback
               srcList={activeUrls}
               alt={`${pokemonName}${showShiny ? ' Shiny' : ''}`}
@@ -72,7 +87,10 @@ export default function PokemonSpriteEnlarger() {
           >
             <Download className='themed-colored-icon' />
           </button>
-          <button className='sprite-enlarger-button sprite-enlarger-sprite-shiny' onClick={() => setShowShiny(!showShiny)}>
+          <button
+            className='sprite-enlarger-button sprite-enlarger-sprite-shiny'
+            onClick={() => setShowShiny(!showShiny)}
+          >
             <img src={shinyIcon} alt='shiny' />
           </button>
         </div>

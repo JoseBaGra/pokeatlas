@@ -20,15 +20,30 @@ function PokemonStatsTable({ pokemonStats }: Readonly<Props>) {
       <>
         <Table.Header>
           <Table.Row>
-            <Table.ColumnHeader className='stats-table-header stats-table-header--hp' textAlign='middle'>
+            <Table.ColumnHeader
+              className='stats-table-header stats-table-header--hp'
+              textAlign='middle'
+            >
               HP
             </Table.ColumnHeader>
-            <Table.ColumnHeader className='stats-table-header stats-table-header--attack'>ATK</Table.ColumnHeader>
-            <Table.ColumnHeader className='stats-table-header stats-table-header--special-attack'>S.ATK</Table.ColumnHeader>
-            <Table.ColumnHeader className='stats-table-header stats-table-header--defense'>DEF</Table.ColumnHeader>
-            <Table.ColumnHeader className='stats-table-header stats-table-header--special-defense'>S.DEF</Table.ColumnHeader>
-            <Table.ColumnHeader className='stats-table-header stats-table-header--speed'>Speed</Table.ColumnHeader>
-            <Table.ColumnHeader className='stats-table-header stats-table-header--total'>Total</Table.ColumnHeader>
+            <Table.ColumnHeader className='stats-table-header stats-table-header--attack'>
+              ATK
+            </Table.ColumnHeader>
+            <Table.ColumnHeader className='stats-table-header stats-table-header--special-attack'>
+              S.ATK
+            </Table.ColumnHeader>
+            <Table.ColumnHeader className='stats-table-header stats-table-header--defense'>
+              DEF
+            </Table.ColumnHeader>
+            <Table.ColumnHeader className='stats-table-header stats-table-header--special-defense'>
+              S.DEF
+            </Table.ColumnHeader>
+            <Table.ColumnHeader className='stats-table-header stats-table-header--speed'>
+              Speed
+            </Table.ColumnHeader>
+            <Table.ColumnHeader className='stats-table-header stats-table-header--total'>
+              Total
+            </Table.ColumnHeader>
           </Table.Row>
         </Table.Header>
         <Table.Body>

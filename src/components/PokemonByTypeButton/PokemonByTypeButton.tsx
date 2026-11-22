@@ -24,7 +24,9 @@ interface PokemonByTypeButtonProps {
   pageSize?: number;
 }
 
-const PokemonByTypeButton = ({ pageSize = POKEMON_BY_TYPE_DEFAULT_PAGE_SIZE }: PokemonByTypeButtonProps) => {
+const PokemonByTypeButton = ({
+  pageSize = POKEMON_BY_TYPE_DEFAULT_PAGE_SIZE,
+}: PokemonByTypeButtonProps) => {
   const type1 = usePokemonType1();
   const type2 = usePokemonType2();
   const { setCurrentPokemonId } = useLocalStoreActions();
@@ -144,7 +146,8 @@ const PokemonByTypeButton = ({ pageSize = POKEMON_BY_TYPE_DEFAULT_PAGE_SIZE }: P
         requestAnimationFrame(() => {
           const el = bodyRef.current;
           if (!el) return;
-          const stillNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < LOAD_MORE_THRESHOLD_PX;
+          const stillNearBottom =
+            el.scrollHeight - el.scrollTop - el.clientHeight < LOAD_MORE_THRESHOLD_PX;
           if (stillNearBottom) el.dispatchEvent(new Event('scroll'));
         });
       }, LOAD_MORE_DELAY_MS);

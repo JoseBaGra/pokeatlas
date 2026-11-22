@@ -975,7 +975,7 @@ pub type AppSchema = Schema<QueryRoot, EmptyMutation, EmptySubscription>;
 
 #[cfg(test)]
 mod tests {
-    use super::{limit_sql, order_by_sql, AppSchema, Db, QueryRoot};
+    use super::{AppSchema, Db, QueryRoot, limit_sql, order_by_sql};
     use async_graphql::{EmptyMutation, EmptySubscription, Json, Request, Schema};
     use rusqlite::Connection;
     use std::sync::Mutex;

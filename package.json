@@ -9,7 +9,12 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "android:build": "tauri android build --target aarch64 && ./scripts/package-apk.sh",
-    "windows:build": "tauri build --target x86_64-pc-windows-msvc --runner cargo-xwin --no-bundle"
+    "windows:build": "tauri build --target x86_64-pc-windows-msvc --runner cargo-xwin --no-bundle",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,json,css,scss,md,yml,yaml,html}": "prettier --write",
+    "*.rs": "rustfmt"
   },
   "dependencies": {
     "@apollo/client": "^4.0.13",
@@ -41,6 +46,9 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.1",
+    "prettier": "^3.10.1",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.4",
     "vite": "^7.0.4",

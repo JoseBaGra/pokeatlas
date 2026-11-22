@@ -87,7 +87,8 @@ export interface CacheOptions {
 }
 
 /** Outcome of a network fetch attempt for an image. */
-type FetchOutcome = { unchanged: true } | { unchanged: false; rawBlob: Blob; hash: string; headSignals: HeadSignals };
+type FetchOutcome =
+  { unchanged: true } | { unchanged: false; rawBlob: Blob; hash: string; headSignals: HeadSignals };
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -134,7 +135,10 @@ function openDB(): Promise<IDBDatabase> {
 async function dbGet(url: string): Promise<CacheRecord | null> {
   const db = await openDB();
   return new Promise<CacheRecord | null>((resolve, reject) => {
-    const req: IDBRequest<CacheRecord> = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(url);
+    const req: IDBRequest<CacheRecord> = db
+      .transaction(STORE_NAME, 'readonly')
+      .objectStore(STORE_NAME)
+      .get(url);
     req.onsuccess = () => resolve(req.result ?? null);
     req.onerror = () => reject(new Error(`Failed to get ${url}: ${String(req.error)}`));
   });
@@ -161,7 +165,10 @@ async function dbDelete(url: string): Promise<void> {
 async function dbGetAll(): Promise<CacheRecord[]> {
   const db = await openDB();
   return new Promise<CacheRecord[]>((resolve, reject) => {
-    const req: IDBRequest<CacheRecord[]> = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAll();
+    const req: IDBRequest<CacheRecord[]> = db
+      .transaction(STORE_NAME, 'readonly')
+      .objectStore(STORE_NAME)
+      .getAll();
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(new Error(`Failed to get all records: ${String(req.error)}`));
   });
@@ -268,7 +275,13 @@ async function fetchImage(url: string, priorSignals?: HeadSignals): Promise<Fetc
  * Converts a freshly downloaded image to WebP and writes it to the cache.
  * Shared by every code path that ends in "we downloaded new bytes, store them".
  */
-async function cacheDownloadedImage(url: string, rawBlob: Blob, hash: string, headSignals: HeadSignals, quality: number): Promise<Blob> {
+async function cacheDownloadedImage(
+  url: string,
+  rawBlob: Blob,
+  hash: string,
+  headSignals: HeadSignals,
+  quality: number,
+): Promise<Blob> {
   const blob = await convertToWebP(rawBlob, quality);
   await dbPut({ url, blob, hash, headSignals, cachedAt: Date.now() });
   return blob;
@@ -284,7 +297,10 @@ async function cacheDownloadedImage(url: string, rawBlob: Blob, hash: string, he
  * - Cache hit  → serves from IndexedDB instantly, zero network requests.
  * - Cache miss → downloads, converts to WebP, stores, returns Object URL.
  */
-export async function getCachedImage(url: string, { quality = DEFAULT_QUALITY }: CacheOptions = {}): Promise<string> {
+export async function getCachedImage(
+  url: string,
+  { quality = DEFAULT_QUALITY }: CacheOptions = {},
+): Promise<string> {
   const existing = await dbGet(url);
   if (existing) {
     return URL.createObjectURL(existing.blob);
@@ -296,7 +312,13 @@ export async function getCachedImage(url: string, { quality = DEFAULT_QUALITY }:
     throw new Error(`Unexpected 304 response on first fetch of ${url}`);
   }
 
-  const blob = await cacheDownloadedImage(url, fetched.rawBlob, fetched.hash, fetched.headSignals, quality);
+  const blob = await cacheDownloadedImage(
+    url,
+    fetched.rawBlob,
+    fetched.hash,
+    fetched.headSignals,
+    quality,
+  );
   return URL.createObjectURL(blob);
 }
 
@@ -321,7 +343,13 @@ export async function redownloadImage(
     if (fetched.unchanged) {
       throw new Error(`Unexpected 304 response on first fetch of ${url}`);
     }
-    const blob = await cacheDownloadedImage(url, fetched.rawBlob, fetched.hash, fetched.headSignals, quality);
+    const blob = await cacheDownloadedImage(
+      url,
+      fetched.rawBlob,
+      fetched.hash,
+      fetched.headSignals,
+      quality,
+    );
     return { objectUrl: URL.createObjectURL(blob), changed: true };
   }
 
@@ -352,7 +380,13 @@ export async function redownloadImage(
     return { objectUrl: URL.createObjectURL(existing.blob), changed: false };
   }
 
-  const blob = await cacheDownloadedImage(url, fetched.rawBlob, fetched.hash, fetched.headSignals, quality);
+  const blob = await cacheDownloadedImage(
+    url,
+    fetched.rawBlob,
+    fetched.hash,
+    fetched.headSignals,
+    quality,
+  );
   return { objectUrl: URL.createObjectURL(blob), changed: true };
 }
 
@@ -409,21 +443,30 @@ function triggerDownload(blob: Blob, filename: string): void {
  */
 export async function downloadImageAsPng(url: string, filename?: string): Promise<void> {
   if (isDownloadInProgress) {
-    toast(toastContent('A download is already in progress'), { toastId: DOWNLOAD_TOAST_ID, autoClose: TOAST_DURATION });
+    toast(toastContent('A download is already in progress'), {
+      toastId: DOWNLOAD_TOAST_ID,
+      autoClose: TOAST_DURATION,
+    });
     return;
   }
 
   isDownloadInProgress = true;
 
-  toast(toastContent('Downloading image'), { toastId: DOWNLOAD_TOAST_ID, autoClose: TOAST_DURATION });
+  toast(toastContent('Downloading image'), {
+    toastId: DOWNLOAD_TOAST_ID,
+    autoClose: TOAST_DURATION,
+  });
 
   try {
     const record = await dbGet(url);
     if (!record) {
-      throw new Error(`No cached entry for ${url}; fetch it first with getCachedImage/redownloadImage`);
+      throw new Error(
+        `No cached entry for ${url}; fetch it first with getCachedImage/redownloadImage`,
+      );
     }
 
-    const pngBlob = record.blob.type === 'image/png' ? record.blob : await convertToPng(record.blob);
+    const pngBlob =
+      record.blob.type === 'image/png' ? record.blob : await convertToPng(record.blob);
 
     if (isTauri) {
       const savedPath = await saveBlobNative(pngBlob, filename ?? filenameFromUrl(url));
@@ -472,7 +515,12 @@ export interface DownloadFirstAvailableOptions extends CacheOptions {
  */
 export async function downloadFirstAvailableImage(
   srcList: string[],
-  { autoRefresh = false, quality = DEFAULT_QUALITY, minTtlMs = DEFAULT_MIN_TTL_MS, filename }: DownloadFirstAvailableOptions = {},
+  {
+    autoRefresh = false,
+    quality = DEFAULT_QUALITY,
+    minTtlMs = DEFAULT_MIN_TTL_MS,
+    filename,
+  }: DownloadFirstAvailableOptions = {},
 ): Promise<string> {
   for (const url of srcList) {
     try {
@@ -520,7 +568,12 @@ export async function clearCache(): Promise<void> {
 /** Returns lightweight metadata for every cached image. Blobs are excluded to avoid loading large binary data into memory. */
 export async function getCacheInfo(): Promise<CacheRecordMeta[]> {
   const records = await dbGetAll();
-  return records.map(({ url, cachedAt, hash, headSignals }) => ({ url, cachedAt, hash, headSignals }));
+  return records.map(({ url, cachedAt, hash, headSignals }) => ({
+    url,
+    cachedAt,
+    hash,
+    headSignals,
+  }));
 }
 
 // ---------------------------------------------------------------------------
@@ -565,7 +618,9 @@ export async function logCacheSize(): Promise<void> {
     return;
   }
 
-  const rows = records.map((record) => ({ url: record.url, bytes: record.blob.size, cachedAt: record.cachedAt })).sort((a, b) => b.bytes - a.bytes);
+  const rows = records
+    .map((record) => ({ url: record.url, bytes: record.blob.size, cachedAt: record.cachedAt }))
+    .sort((a, b) => b.bytes - a.bytes);
 
   const totalBytes = rows.reduce((sum, row) => sum + row.bytes, 0);
   const label = (count: number) => `${count.toString()} image${count === 1 ? '' : 's'}`;
@@ -582,7 +637,10 @@ export async function logCacheSize(): Promise<void> {
           cachedAt: formatDate(row.cachedAt),
         },
       ]),
-      [`TOTAL (${label(records.length)})`, { size: formatBytes(totalBytes), share: '100%', cachedAt: '—' }],
+      [
+        `TOTAL (${label(records.length)})`,
+        { size: formatBytes(totalBytes), share: '100%', cachedAt: '—' },
+      ],
     ]),
   );
 

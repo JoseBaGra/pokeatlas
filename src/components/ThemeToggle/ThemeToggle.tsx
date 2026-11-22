@@ -14,7 +14,10 @@ export const ThemeToggle = () => {
         <Switch.HiddenInput />
         <Switch.Control className='switch-control'>
           <Switch.Thumb className='switch-thumb' />
-          <Switch.Indicator className={`switch-indicator ${isDark ? 'dark' : 'light'}`} fallback={<img src='/assets/icons/sun.svg' alt='Light mode' />}>
+          <Switch.Indicator
+            className={`switch-indicator ${isDark ? 'dark' : 'light'}`}
+            fallback={<img src='/assets/icons/sun.svg' alt='Light mode' />}
+          >
             <img src='/assets/icons/moon.svg' alt='Dark mode' />
           </Switch.Indicator>
         </Switch.Control>

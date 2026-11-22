@@ -2,7 +2,10 @@ import { useCurrentPokemonId, useLocalStoreActions, useShowShiny } from '@/store
 import { useQuery } from '@apollo/client/react';
 import TypeLabel from '../TypeLabel/TypeLabel';
 import { useEffect, useState } from 'react';
-import { getPokemonWithEvolutions, type PokemonWithEvolutions } from '@/common/graphql/PokemonQuery';
+import {
+  getPokemonWithEvolutions,
+  type PokemonWithEvolutions,
+} from '@/common/graphql/PokemonQuery';
 import { fixPokeApiName } from '@/common/textManipulation';
 import { kgToLbs, metersToFeetInches } from '@/common/conversions';
 import PokemonStatsTable from '../PokemonStatsTable/PokemonStatsTable';
@@ -20,7 +23,11 @@ type PokemonDescriptionSkeletonProps = {
   theme: string;
 };
 
-const PokemonDescriptionSkeleton = ({ toggleSprite, isShiny, theme }: PokemonDescriptionSkeletonProps) => {
+const PokemonDescriptionSkeleton = ({
+  toggleSprite,
+  isShiny,
+  theme,
+}: PokemonDescriptionSkeletonProps) => {
   return (
     <div className='pokemon-description-container'>
       <div className='pokemon-description-data'>
@@ -34,8 +41,15 @@ const PokemonDescriptionSkeleton = ({ toggleSprite, isShiny, theme }: PokemonDes
           <Skeleton height='1.25rem' width='125px' />
           <Skeleton height='1.25rem' width='125px' />
         </div>
-        <button className='pokemon-description-sprite-image-skeleton' onClick={() => toggleSprite()}>
-          <img className='pokemon-description-sprite-shiny' src={isShiny ? '/assets/shiny.svg' : `/assets/shiny-off-${theme}.svg`} alt='shiny' />
+        <button
+          className='pokemon-description-sprite-image-skeleton'
+          onClick={() => toggleSprite()}
+        >
+          <img
+            className='pokemon-description-sprite-shiny'
+            src={isShiny ? '/assets/shiny.svg' : `/assets/shiny-off-${theme}.svg`}
+            alt='shiny'
+          />
           <Spinner />
         </button>
       </div>
@@ -97,7 +111,9 @@ const PokemonDescription = () => {
   };
 
   if (loading) {
-    return <PokemonDescriptionSkeleton toggleSprite={toggleSprite} isShiny={showShiny} theme={theme} />;
+    return (
+      <PokemonDescriptionSkeleton toggleSprite={toggleSprite} isShiny={showShiny} theme={theme} />
+    );
   }
 
   if (!pokemon) return null;
@@ -113,14 +129,18 @@ const PokemonDescription = () => {
   const secondaryType = pokemon.pokemontypes[1]?.type.name ?? primaryType;
   const { default: defaultUrls, shiny: shinyUrls } = getSpriteUrls(pokemon);
   const pokemonFlavorText =
-    data?.pokemonspeciesflavortext?.[0]?.flavor_text || pokemon.pokemonforms?.[0].pokemonformflavortexts?.[0]?.flavor_text || '';
+    data?.pokemonspeciesflavortext?.[0]?.flavor_text ||
+    pokemon.pokemonforms?.[0].pokemonformflavortexts?.[0]?.flavor_text ||
+    '';
 
   return (
     <div className='pokemon-description-container'>
       <div className='pokemon-description-data'>
         <div className='pokemon-description-data-text'>
           <p className='pokemon-description-name'>
-            <span className='pokemon-description-name-id'>{'#' + pokemon.pokemon_species_id.toString().padStart(4, '0')}</span>
+            <span className='pokemon-description-name-id'>
+              {'#' + pokemon.pokemon_species_id.toString().padStart(4, '0')}
+            </span>
             <span className='pokemon-description-name-text'>{pokemonName}</span>
           </p>
           {pokemonJapaneseName && (
@@ -194,7 +214,9 @@ const PokemonDescription = () => {
       <div className='pokemon-description-abilities'>
         <div className='pokemon-description-abilities-title'>
           Abilities:
-          <div className={`pokemon-description-abilities-title-bottom pokemon-description-abilities-title-bottom--${primaryType}-${secondaryType}`} />
+          <div
+            className={`pokemon-description-abilities-title-bottom pokemon-description-abilities-title-bottom--${primaryType}-${secondaryType}`}
+          />
         </div>
         <Table.Root>
           <Table.Body>
