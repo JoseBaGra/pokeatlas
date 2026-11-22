@@ -15,8 +15,9 @@ import './PokemonEvolutions.scss';
 import type { pokemonStats } from '../PokemonStatsTable/PokemonStatsTable';
 import { getPokemonEvolutionMethod, getPokemonStats } from '@/common/pokemon';
 import { useTabs } from '@chakra-ui/react';
-import FALLBACK_POKEBALL from '@/assets/balls/poke-ball.svg?url';
-import FALLBACK_ULTRABALL from '@/assets/balls/ultra-ball.svg?url';
+
+const FALLBACK_POKEBALL = '/assets/balls/poke-ball.svg';
+const FALLBACK_ULTRABALL = '/assets/balls/ultra-ball.svg';
 
 const BABY_POKEMON_IDS = new Set([
   172, // Pichu
@@ -96,8 +97,7 @@ const buildEvolutions = (data: PokemonWithEvolutions): PokemonEvolutions => {
         types: pokemon.pokemontypes,
         stats: getPokemonStats(pokemon.pokemonstats),
         sprites: pokemon.pokemonsprites[0]?.sprites,
-        evolution:
-          evolution.pokemonevolutions[index - timesSkipped] ?? evolution.pokemonevolutions[0],
+        evolution: evolution.pokemonevolutions[index - timesSkipped] ?? evolution.pokemonevolutions[0],
       });
     });
 
@@ -139,9 +139,7 @@ const PokemonEvolutions = ({ tabs }: Props) => {
           showShiny
             ? [
                 form.sprites?.other?.['official-artwork']?.front_shiny ?? 'null1',
-                (isTerapagosStellar
-                  ? form.sprites?.front_shiny
-                  : form.sprites?.other?.home?.front_shiny) ?? 'null2',
+                (isTerapagosStellar ? form.sprites?.front_shiny : form.sprites?.other?.home?.front_shiny) ?? 'null2',
                 FALLBACK_ULTRABALL,
               ]
             : [
@@ -167,10 +165,7 @@ const PokemonEvolutions = ({ tabs }: Props) => {
     <div className='pokemon-evolution-container'>
       <div className='pokemon-evolution-stats-definition-container'>
         {STAT_DEFINITIONS.map(({ key, label }) => (
-          <p
-            key={key}
-            className={`pokemon-evolution-stat-definition pokemon-evolution-stat-definition--${key}`}
-          >
+          <p key={key} className={`pokemon-evolution-stat-definition pokemon-evolution-stat-definition--${key}`}>
             {label}
           </p>
         ))}
@@ -200,10 +195,7 @@ const PokemonEvolutions = ({ tabs }: Props) => {
 
                     <div className='pokemon-evolution-stats-container'>
                       {STAT_DEFINITIONS.map(({ key }) => (
-                        <p
-                          key={key}
-                          className={`pokemon-evolution-stat pokemon-evolution-stat--${key}`}
-                        >
+                        <p key={key} className={`pokemon-evolution-stat pokemon-evolution-stat--${key}`}>
                           {form.stats[key]}
                         </p>
                       ))}
@@ -213,15 +205,8 @@ const PokemonEvolutions = ({ tabs }: Props) => {
                   <div className='pokemon-evolution-types-method-container'>
                     <div className='pokemon-evolution-types-container'>
                       {form.types?.map((type) => (
-                        <div
-                          key={type.type.name}
-                          className={`pokemon-evolution-type pokemon-evolution-type--${type.type.name}`}
-                        >
-                          <img
-                            className='typeButton_icon'
-                            src={`/assets/types/${type.type.name}.svg`}
-                            alt={`type icon`}
-                          />
+                        <div key={type.type.name} className={`pokemon-evolution-type pokemon-evolution-type--${type.type.name}`}>
+                          <img className='typeButton_icon' src={`/assets/types/${type.type.name}.svg`} alt={`type icon`} />
                           <span>{capitalizeFirstLetter(type.type.name)}</span>
                         </div>
                       ))}

@@ -11,11 +11,9 @@ import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMul
 import { useRegisterChakraDialog } from '@/hooks/useRegisterChakraDialog';
 import { filterPokemonByType } from '@/common/filters';
 import { getSpriteUrls } from '@/common/pokemon';
-import { POKEMON_ANY_TYPE_ID, POKEMON_BY_TYPE_DEFAULT_PAGE_SIZE } from '@/config/pokemonList';
-import PokeBall from '@/assets/balls/poke-ball.svg?react';
 
-const LOAD_MORE_THRESHOLD_PX = 80;
-const LOAD_MORE_DELAY_MS = 500;
+const FALLBACK_POKEBALL = '/assets/balls/poke-ball.svg';
+const ANY_TYPE_ID = '19';
 
 /** Remembers how many Pokémon were loaded for each type combo within the session. */
 const alreadyLoadedCache = new Map<string, number>();
@@ -24,9 +22,7 @@ interface PokemonByTypeButtonProps {
   pageSize?: number;
 }
 
-const PokemonByTypeButton = ({
-  pageSize = POKEMON_BY_TYPE_DEFAULT_PAGE_SIZE,
-}: PokemonByTypeButtonProps) => {
+const PokemonByTypeButton = ({ pageSize = 30 }: PokemonByTypeButtonProps) => {
   const type1 = usePokemonType1();
   const type2 = usePokemonType2();
   const { setCurrentPokemonId } = useLocalStoreActions();
@@ -34,28 +30,19 @@ const PokemonByTypeButton = ({
 
   const cacheKey = `${type1}-${type2}`;
 
-  const [visibleCount, setVisibleCount] = useState(
-    () => alreadyLoadedCache.get(cacheKey) ?? pageSize,
-  );
+  const [visibleCount, setVisibleCount] = useState(() => alreadyLoadedCache.get(cacheKey) ?? pageSize);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [isOpening, setIsOpening] = useState(false);
   const isLoadingMoreRef = useRef(false);
-  const openingFrameRef = useRef<number | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
-  const isBothAny = type1 === POKEMON_ANY_TYPE_ID && type2 === POKEMON_ANY_TYPE_ID;
-  const { data: pokemonByType, loading } = useQuery<PokemonByTypeData>(
-    isBothAny ? getAllPokemon : getPokemonByType,
-    {
-      variables: {
-        type1: type1 === POKEMON_ANY_TYPE_ID ? type2 : type1,
-        type2: type2 === POKEMON_ANY_TYPE_ID ? type1 : type2,
-      },
-      nextFetchPolicy: 'cache-first',
+  const isBothAny = type1 === ANY_TYPE_ID && type2 === ANY_TYPE_ID;
+  const { data: pokemonByType, loading } = useQuery<PokemonByTypeData>(isBothAny ? getAllPokemon : getPokemonByType, {
+    variables: {
+      type1: type1 === ANY_TYPE_ID ? type2 : type1,
+      type2: type2 === ANY_TYPE_ID ? type1 : type2,
     },
-  );
-  const isLoadingPokemonList =
-    loading || (pokemonByType !== undefined && pokemonList === undefined);
+    nextFetchPolicy: 'cache-first',
+  });
 
   const typesText = useMemo(() => {
     if (type1 === type2) {
@@ -67,35 +54,9 @@ const PokemonByTypeButton = ({
   const { open, onOpen, onClose } = useDisclosure();
   useRegisterChakraDialog(open, onClose);
 
-  const isLoadingButton = isLoadingPokemonList || (isOpening && !open);
-
-  const handleOpen = useCallback(() => {
-    if (isLoadingButton || openingFrameRef.current !== null) return;
-
-    setIsOpening(true);
-    openingFrameRef.current = requestAnimationFrame(() => {
-      openingFrameRef.current = null;
-      onOpen();
-    });
-  }, [isLoadingButton, onOpen]);
-
   const handleClose = useCallback(() => {
-    if (openingFrameRef.current !== null) {
-      cancelAnimationFrame(openingFrameRef.current);
-      openingFrameRef.current = null;
-    }
-    setIsOpening(false);
     onClose();
   }, [onClose]);
-
-  useEffect(
-    () => () => {
-      if (openingFrameRef.current !== null) {
-        cancelAnimationFrame(openingFrameRef.current);
-      }
-    },
-    [],
-  );
 
   const handleClick = useCallback(
     (pokemonId: string) => {
@@ -110,11 +71,7 @@ const PokemonByTypeButton = ({
 
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPokemonList({
-      pokemon: filterPokemonByType(
-        pokemonByType.pokemon,
-        POKEMON_TYPES[type1],
-        POKEMON_TYPES[type2],
-      ),
+      pokemon: filterPokemonByType(pokemonByType.pokemon, POKEMON_TYPES[type1], POKEMON_TYPES[type2]),
     });
   }, [pokemonByType, type1, type2]);
 
@@ -127,7 +84,7 @@ const PokemonByTypeButton = ({
   const handleScroll = useCallback(() => {
     const el = bodyRef.current;
     if (!el || isLoadingMoreRef.current) return;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < LOAD_MORE_THRESHOLD_PX;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     if (nearBottom) {
       const total = pokemonList?.pokemon.length ?? 0;
       if (visibleCount >= total) return;
@@ -146,34 +103,24 @@ const PokemonByTypeButton = ({
         requestAnimationFrame(() => {
           const el = bodyRef.current;
           if (!el) return;
-          const stillNearBottom =
-            el.scrollHeight - el.scrollTop - el.clientHeight < LOAD_MORE_THRESHOLD_PX;
+          const stillNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
           if (stillNearBottom) el.dispatchEvent(new Event('scroll'));
         });
-      }, LOAD_MORE_DELAY_MS);
+      }, 500);
     }
   }, [pokemonList, pageSize, visibleCount, cacheKey]);
 
-  const visiblePokemon = useMemo(
-    () => pokemonList?.pokemon.slice(0, visibleCount) ?? [],
-    [pokemonList, visibleCount],
-  );
+  const visiblePokemon = useMemo(() => pokemonList?.pokemon.slice(0, visibleCount) ?? [], [pokemonList, visibleCount]);
 
   return (
-    <Dialog.Root
-      placement='center'
-      motionPreset='slide-in-bottom'
-      open={open}
-      onEscapeKeyDown={handleClose}
-      onInteractOutside={handleClose}
-    >
+    <Dialog.Root placement='center' motionPreset='slide-in-bottom' open={open} onEscapeKeyDown={handleClose} onInteractOutside={handleClose}>
       <Dialog.Trigger asChild>
         <Button
-          className={`pokemon-count-button ${isLoadingButton ? 'pokemon-count-button--loading' : ''} pokemon-count-button--${POKEMON_TYPES[type1]}-${POKEMON_TYPES[type2]}`}
-          onClick={handleOpen}
-          disabled={isLoadingButton}
+          className={`pokemon-count-button ${loading ? 'pokemon-count-button--loading' : ''} pokemon-count-button--${POKEMON_TYPES[type1]}-${POKEMON_TYPES[type2]}`}
+          onClick={onOpen}
+          disabled={loading}
         >
-          {isLoadingButton ? (
+          {loading ? (
             <Spinner />
           ) : (
             <>
@@ -218,9 +165,9 @@ const PokemonByTypeButton = ({
 
                 {visibleCount < (pokemonList?.pokemon.length ?? 0) && (
                   <div className='lazy-load-spinner'>
-                    <PokeBall
-                      role='img'
-                      aria-label='Loading…'
+                    <img
+                      src={FALLBACK_POKEBALL}
+                      alt='Loading…'
                       className={`lazy-load-spinner__ball ${isLoadingMore ? 'lazy-load-spinner__ball--spinning' : ''}`}
                     />
                   </div>

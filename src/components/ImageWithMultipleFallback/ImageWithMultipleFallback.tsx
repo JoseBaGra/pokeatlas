@@ -1,13 +1,6 @@
 import { Spinner } from '@chakra-ui/react';
 import { useEffect, useState, useCallback, useRef } from 'react';
-import {
-  getCachedImage,
-  redownloadImage,
-  DEFAULT_MIN_TTL_MS,
-  DEFAULT_QUALITY,
-  type CacheOptions,
-} from '@/common/imageCache';
-import ImagePlaceholder from '@/assets/icons/image-placeholder.svg?react';
+import { getCachedImage, redownloadImage, DEFAULT_MIN_TTL_MS, DEFAULT_QUALITY, type CacheOptions } from '@/common/imageCache';
 
 const DEFAULT_LOAD_TIMEOUT_MS = 1000;
 
@@ -28,30 +21,26 @@ const ImageWithMultipleFallback = ({
   loadTimeoutMs = DEFAULT_LOAD_TIMEOUT_MS,
   ...props
 }: Props) => {
-  // Use source values rather than array identity; callers may recreate srcList every render.
-  const srcListKey = JSON.stringify(srcList);
-  // Keep the fallback index tied to its source list so a changed list starts at its first URL.
-  const [sourceState, setSourceState] = useState({ key: srcListKey, index: 0 });
-  const currentIndex = sourceState.key === srcListKey ? sourceState.index : 0;
-  const [currentSrc, setCurrentSrc] = useState<string | null>(null);
+  // Resolved Object URLs for each entry in srcList (null = not yet resolved)
+  const [resolvedSrcs, setResolvedSrcs] = useState<(string | null)[]>([]);
+
+  // Which resolved URL we are currently trying
+  const [currentIndex, setCurrentIndex] = useState(0);
+
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
 
-  const prevSrcListKeyRef = useRef(srcListKey);
-  // Object URLs must be revoked when their source is replaced or the component unmounts.
-  const objectUrlsRef = useRef<Set<string>>(new Set());
+  // Track previous srcList to detect real changes
+  const prevSrcListRef = useRef<string[]>(srcList);
+
+  // Track previous srcList to detect real changes
+  const objectUrlsRef = useRef<string[]>([]);
   const loadTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const revokeUrl = useCallback((objectUrl: string | null): void => {
-    if (!objectUrl || !objectUrlsRef.current.has(objectUrl)) return;
-    URL.revokeObjectURL(objectUrl);
-    objectUrlsRef.current.delete(objectUrl);
-  }, []);
-
-  const revokeAll = useCallback((): void => {
-    objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-    objectUrlsRef.current.clear();
-  }, []);
+  const revokeAll = (): void => {
+    objectUrlsRef.current.forEach(URL.revokeObjectURL);
+    objectUrlsRef.current = [];
+  };
 
   const clearLoadTimeout = (): void => {
     if (loadTimeoutRef.current) {
@@ -60,76 +49,80 @@ const ImageWithMultipleFallback = ({
     }
   };
 
-  // Resolve fallbacks on demand so list views do not fetch unused alternatives for every image.
+  // resolve all srcList entries through the cache
   useEffect(() => {
-    const sourcesChanged = prevSrcListKeyRef.current !== srcListKey;
-    const index = sourcesChanged ? 0 : currentIndex;
-    const source = srcList[index];
-    prevSrcListKeyRef.current = srcListKey;
+    const hasSrcListChanged = srcList.length !== prevSrcListRef.current.length || srcList.some((src, i) => src !== prevSrcListRef.current[i]);
+
+    if (!hasSrcListChanged && resolvedSrcs.length > 0) return;
+
+    prevSrcListRef.current = srcList;
+
+    // Reset state for the new list
+    setCurrentIndex(0);
+    setIsLoading(true);
+    setHasError(false);
+    setResolvedSrcs([]);
+    revokeAll();
 
     let cancelled = false;
-    revokeAll();
-    setCurrentSrc(null);
-    setHasError(false);
-    setIsLoading(true);
 
-    if (!source) {
-      setIsLoading(false);
-      setHasError(true);
-      return () => {
-        cancelled = true;
-      };
-    }
+    const resolveAll = async (): Promise<void> => {
+      const resolved = await Promise.all(
+        srcList.map(async (url): Promise<string | null> => {
+          try {
+            // Each URL is individually cached — a failure on one doesn't
+            // prevent the others from resolving.
+            const objectUrl = autoRefresh ? (await redownloadImage(url, { quality, minTtlMs })).objectUrl : await getCachedImage(url, { quality });
+            return objectUrl;
+          } catch {
+            // Cache/network failure for this URL — return null so the
+            // fallback logic can skip it and try the next one.
+            return null;
+          }
+        }),
+      );
 
-    const resolveSource = async (): Promise<void> => {
-      try {
-        const objectUrl = autoRefresh
-          ? (await redownloadImage(source, { quality, minTtlMs })).objectUrl
-          : await getCachedImage(source, { quality });
-
-        if (cancelled) {
-          // A cancelled request still created an object URL; release it immediately.
-          URL.revokeObjectURL(objectUrl);
-          return;
-        }
-
-        objectUrlsRef.current.add(objectUrl);
-        setCurrentSrc(objectUrl);
-      } catch {
-        if (cancelled) return;
-        if (index + 1 < srcList.length) {
-          setSourceState({ key: srcListKey, index: index + 1 });
-        } else {
-          setIsLoading(false);
-          setHasError(true);
-        }
+      if (cancelled) {
+        // Component unmounted while we were resolving — revoke any URLs we
+        // created to avoid leaking object URLs.
+        resolved.forEach((u) => {
+          if (u !== null) URL.revokeObjectURL(u);
+        });
+        return;
       }
+
+      objectUrlsRef.current = resolved.filter((u): u is string => u !== null);
+      setResolvedSrcs(resolved);
     };
 
-    void resolveSource();
+    void resolveAll();
+
     return () => {
       cancelled = true;
       revokeAll();
     };
-    // State is intentionally reset when the source list or active fallback changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoRefresh, currentIndex, minTtlMs, quality, revokeAll, srcListKey]);
+  }, [srcList]);
 
-  // Advance to the next fallback after an image fails to load.
+  // Shared "give up on this index, try the next non-null one" logic.
   const advanceToNext = useCallback(
     (fromIndex: number) => {
-      revokeUrl(currentSrc);
-      setCurrentSrc(null);
+      let nextIndex = fromIndex + 1;
+      while (nextIndex < resolvedSrcs.length && resolvedSrcs[nextIndex] === null) {
+        nextIndex++;
+      }
 
-      if (fromIndex + 1 < srcList.length) {
+      if (nextIndex < resolvedSrcs.length) {
+        // console.warn(`Image source failed (${reason}), trying next fallback:`, srcList[fromIndex]);
         setIsLoading(true);
-        setSourceState({ key: srcListKey, index: fromIndex + 1 });
+        setCurrentIndex(nextIndex);
       } else {
         setIsLoading(false);
         setHasError(true);
+        // console.warn('All image sources failed to load:', srcList);
       }
     },
-    [currentSrc, revokeUrl, srcList.length, srcListKey],
+    [resolvedSrcs],
   );
 
   // Handles real <img> load failures.
@@ -143,11 +136,24 @@ const ImageWithMultipleFallback = ({
     setIsLoading(false);
   }, []);
 
-  // Treat an image that never fires onLoad/onError as a failed fallback.
+  // during caching, so there's no <img> element to fire onError at all.
+  useEffect(() => {
+    if (resolvedSrcs.length === 0) return;
+    if (resolvedSrcs[currentIndex] === null) {
+      // console.warn(`Image source failed (${reason}), trying next fallback:`, srcList[currentIndex]);
+      advanceToNext(currentIndex);
+    }
+  }, [resolvedSrcs, currentIndex, advanceToNext]);
+
+  const currentSrc = resolvedSrcs[currentIndex] ?? null;
+
+  // NEW: load timeout — if the browser never calls onLoad/onError within
+  // loadTimeoutMs, treat it as a failure and move to the next fallback.
   useEffect(() => {
     if (currentSrc === null) return undefined;
 
     loadTimeoutRef.current = setTimeout(() => {
+      // console.warn(`Image source timed out (${reason}), trying next fallback:`, srcList[currentIndex]);
       advanceToNext(currentIndex);
     }, loadTimeoutMs);
 
@@ -158,7 +164,14 @@ const ImageWithMultipleFallback = ({
   if (hasError) {
     return (
       <div role='img' aria-label={alt}>
-        <ImagePlaceholder className='h-8 w-8' aria-hidden='true' />
+        <svg xmlns='http://www.w3.org/2000/svg' className='h-8 w-8' fill='none' viewBox='0 0 24 24' stroke='currentColor'>
+          <path
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            strokeWidth={1.5}
+            d='M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z'
+          />
+        </svg>
       </div>
     );
   }

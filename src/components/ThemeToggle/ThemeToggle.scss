@@ -40,9 +40,7 @@
     justify-content: center;
 
     pointer-events: none;
-    transition:
-      transform 0.3s ease,
-      opacity 0.3s ease;
+    transition: transform 0.3s ease, opacity 0.3s ease;
 
     &.light {
       top: 0.63rem;

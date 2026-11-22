@@ -9,11 +9,11 @@ import { fixPokeApiName } from '@/common/textManipulation';
 import { useCurrentPokemonId, useLocalStoreActions, useShowShiny } from '@/store/localStore';
 import { useThemeStore } from '@/store/themeStore';
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
-import MagnifyingGlassPlus from '@/assets/icons/magnifying-glass-plus.svg?react';
-import MagnifyingGlassMinus from '@/assets/icons/magnifying-glass-minus.svg?react';
-import Reset from '@/assets/icons/reset.svg?react';
-import Center from '@/assets/icons/center.svg?react';
-import Download from '@/assets/icons/download.svg?react';
+import MagnifyingGlassPlus from '@/assets/fa/magnifying-glass-plus.svg?react';
+import MagnifyingGlassMinus from '@/assets/fa/magnifying-glass-minus.svg?react';
+import Reset from '@/assets/fa/reset.svg?react';
+import Center from '@/assets/fa/center.svg?react';
+import Download from '@/assets/fa/download.svg?react';
 
 export default function PokemonSpriteEnlarger() {
   const currentPokemonId = useCurrentPokemonId();
@@ -42,35 +42,20 @@ export default function PokemonSpriteEnlarger() {
       {({ zoomIn, zoomOut, resetTransform, centerView }) => (
         <div className='sprite-enlarger-image-container sprite-enlarger-image'>
           <div className='sprite-enlarger-tools'>
-            <button
-              onClick={() => zoomIn()}
-              className='sprite-enlarger-button sprite-enlarger-tool-icon'
-            >
+            <button onClick={() => zoomIn()} className='sprite-enlarger-button sprite-enlarger-tool-icon'>
               <MagnifyingGlassPlus className='themed-colored-icon' />
             </button>
-            <button
-              onClick={() => zoomOut()}
-              className='sprite-enlarger-button sprite-enlarger-tool-icon'
-            >
+            <button onClick={() => zoomOut()} className='sprite-enlarger-button sprite-enlarger-tool-icon'>
               <MagnifyingGlassMinus className='themed-colored-icon' />
             </button>
-            <button
-              onClick={() => resetTransform()}
-              className='sprite-enlarger-button sprite-enlarger-tool-icon'
-            >
+            <button onClick={() => resetTransform()} className='sprite-enlarger-button sprite-enlarger-tool-icon'>
               <Reset className='themed-colored-icon' />
             </button>
-            <button
-              onClick={() => centerView()}
-              className='sprite-enlarger-button sprite-enlarger-tool-icon'
-            >
+            <button onClick={() => centerView()} className='sprite-enlarger-button sprite-enlarger-tool-icon'>
               <Center className='themed-colored-icon' />
             </button>
           </div>
-          <TransformComponent
-            wrapperClass='sprite-enlarger-image'
-            contentClass='sprite-enlarger-image'
-          >
+          <TransformComponent wrapperClass='sprite-enlarger-image' contentClass='sprite-enlarger-image'>
             <ImageWithMultipleFallback
               srcList={activeUrls}
               alt={`${pokemonName}${showShiny ? ' Shiny' : ''}`}
@@ -87,10 +72,7 @@ export default function PokemonSpriteEnlarger() {
           >
             <Download className='themed-colored-icon' />
           </button>
-          <button
-            className='sprite-enlarger-button sprite-enlarger-sprite-shiny'
-            onClick={() => setShowShiny(!showShiny)}
-          >
+          <button className='sprite-enlarger-button sprite-enlarger-sprite-shiny' onClick={() => setShowShiny(!showShiny)}>
             <img src={shinyIcon} alt='shiny' />
           </button>
         </div>

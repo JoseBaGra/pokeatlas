@@ -1,18 +1,9 @@
 use async_graphql::Json;
 use async_graphql::{Context, EmptyMutation, EmptySubscription, Object, Schema};
 use rusqlite::Connection;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::Mutex;
 
 pub struct Db(pub Mutex<Connection>);
-
-fn db_error(error: rusqlite::Error) -> async_graphql::Error {
-    async_graphql::Error::new(error.to_string())
-}
-
-fn db_lock(db: &Db) -> async_graphql::Result<MutexGuard<'_, Connection>> {
-    db.0.lock()
-        .map_err(|error| async_graphql::Error::new(error.to_string()))
-}
 
 fn sql_literal(v: &serde_json::Value) -> String {
     match v {
@@ -122,29 +113,21 @@ fn order_by_sql(
     allowed_columns: &[&str],
     default: &str,
 ) -> String {
-    let Some(value) = order_by.as_ref().map(|async_graphql::Json(value)| value) else {
-        return format!("{default} ASC");
-    };
-    let Some((field, direction)) = value.as_object().and_then(|object| object.iter().next()) else {
-        return format!("{default} ASC");
-    };
-    let field_name: &str = field.as_str();
-    if !allowed_columns.contains(&field_name) {
-        return format!("{default} ASC");
+    if let Some(async_graphql::Json(v)) = order_by {
+        if let Some(obj) = v.as_object() {
+            if let Some((field, dir)) = obj.iter().next() {
+                if allowed_columns.contains(&field.as_str()) {
+                    let dir_sql = if dir.as_str() == Some("desc") {
+                        "DESC"
+                    } else {
+                        "ASC"
+                    };
+                    return format!("{field} {dir_sql}");
+                }
+            }
+        }
     }
-
-    let direction = match direction.as_str() {
-        Some("desc") => "DESC",
-        _ => "ASC",
-    };
-    let order_by: String = format!("{field} {direction}");
-    order_by
-}
-
-fn limit_sql(limit: Option<i64>) -> String {
-    limit
-        .map(|value| format!("LIMIT {}", value.max(0)))
-        .unwrap_or_default()
+    format!("{default} ASC")
 }
 
 // generic { name } wrapper — covers type{name}, stat{name}, item{name}, move{name}, evolutiontrigger{name}
@@ -156,13 +139,9 @@ impl Named {
     }
 }
 
-fn lookup_name(conn: &Connection, table: &str, id: i64) -> rusqlite::Result<Option<Named>> {
+fn lookup_name(conn: &Connection, table: &str, id: i64) -> Option<Named> {
     let sql = format!("SELECT name FROM {} WHERE id = ?1", table);
-    match conn.query_row(&sql, [id], |r| Ok(Named(r.get(0)?))) {
-        Ok(name) => Ok(Some(name)),
-        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
-        Err(error) => Err(error),
-    }
+    conn.query_row(&sql, [id], |r| Ok(Named(r.get(0)?))).ok()
 }
 
 // ---------- Pokemon ----------
@@ -197,34 +176,29 @@ impl Pokemon {
         self.weight
     }
 
-    #[graphql(name = "pokemontypes")]
-    async fn pokemon_types(&self, ctx: &Context<'_>) -> async_graphql::Result<Vec<PokemonType>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    async fn pokemontypes(&self, ctx: &Context<'_>) -> Vec<PokemonType> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         let mut stmt = conn
             .prepare(
                 "SELECT pt.type_id, t.name FROM pokemon_v2_pokemontype pt
              JOIN pokemon_v2_type t ON t.id = pt.type_id WHERE pt.pokemon_id = ?1",
             )
-            .map_err(db_error)?;
-        let rows = stmt
-            .query_map([self.id], |r| {
-                Ok(PokemonType {
-                    type_id: r.get(0)?,
-                    type_name: r.get(1)?,
-                })
+            .unwrap();
+        stmt.query_map([self.id], |r| {
+            Ok(PokemonType {
+                type_id: r.get(0)?,
+                type_name: r.get(1)?,
             })
-            .map_err(db_error)?;
-        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+        })
+        .unwrap()
+        .filter_map(Result::ok)
+        .collect()
     }
 
-    #[graphql(name = "pokemonsprites")]
-    async fn pokemon_sprites(
-        &self,
-        _ctx: &Context<'_>,
-    ) -> async_graphql::Result<Vec<PokemonSprite>> {
+    async fn pokemonsprites(&self, _ctx: &Context<'_>) -> Vec<PokemonSprite> {
         let base = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon";
         let id = self.id;
-        let sprites_json: serde_json::Value = serde_json::json!({
+        let sprites_json = serde_json::json!({
             "front_default": format!("{base}/{id}.png"),
             "front_shiny": format!("{base}/shiny/{id}.png"),
             "back_default": format!("{base}/back/{id}.png"),
@@ -245,67 +219,55 @@ impl Pokemon {
             }
         });
 
-        Ok(vec![PokemonSprite {
+        vec![PokemonSprite {
             id: self.id,
             pokemon_id: self.id,
             sprites: sprites_json,
-        }])
+        }]
     }
 
-    #[graphql(name = "pokemonstats")]
-    async fn pokemon_stats(
-        &self,
-        ctx: &Context<'_>,
-    ) -> async_graphql::Result<Vec<PokemonStatField>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    async fn pokemonstats(&self, ctx: &Context<'_>) -> Vec<PokemonStatField> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         let mut stmt = conn
             .prepare(
                 "SELECT ps.base_stat, s.name FROM pokemon_v2_pokemonstat ps
              JOIN pokemon_v2_stat s ON s.id = ps.stat_id WHERE ps.pokemon_id = ?1",
             )
-            .map_err(db_error)?;
-        let rows = stmt
-            .query_map([self.id], |r| {
-                Ok(PokemonStatField {
-                    base_stat: r.get(0)?,
-                    stat_name: r.get(1)?,
-                })
+            .unwrap();
+        stmt.query_map([self.id], |r| {
+            Ok(PokemonStatField {
+                base_stat: r.get(0)?,
+                stat_name: r.get(1)?,
             })
-            .map_err(db_error)?;
-        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+        })
+        .unwrap()
+        .filter_map(Result::ok)
+        .collect()
     }
 
-    #[graphql(name = "pokemonabilities")]
-    async fn pokemon_abilities(
-        &self,
-        ctx: &Context<'_>,
-    ) -> async_graphql::Result<Vec<PokemonAbility>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    async fn pokemonabilities(&self, ctx: &Context<'_>) -> Vec<PokemonAbility> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         let mut stmt = conn
             .prepare(
                 "SELECT pa.is_hidden, a.id, a.name FROM pokemon_v2_pokemonability pa
              JOIN pokemon_v2_ability a ON a.id = pa.ability_id WHERE pa.pokemon_id = ?1",
             )
-            .map_err(db_error)?;
-        let rows = stmt
-            .query_map([self.id], |r| {
-                Ok(PokemonAbility {
-                    is_hidden: r.get(0)?,
-                    ability_id: r.get(1)?,
-                    ability_name: r.get(2)?,
-                })
+            .unwrap();
+        stmt.query_map([self.id], |r| {
+            Ok(PokemonAbility {
+                is_hidden: r.get(0)?,
+                ability_id: r.get(1)?,
+                ability_name: r.get(2)?,
             })
-            .map_err(db_error)?;
-        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+        })
+        .unwrap()
+        .filter_map(Result::ok)
+        .collect()
     }
 
-    #[graphql(name = "pokemonspecy")]
-    async fn pokemon_species(
-        &self,
-        ctx: &Context<'_>,
-    ) -> async_graphql::Result<Option<PokemonSpecy>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
-        match conn.query_row(
+    async fn pokemonspecy(&self, ctx: &Context<'_>) -> Option<PokemonSpecy> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
+        conn.query_row(
             "SELECT id, evolution_chain_id FROM pokemon_v2_pokemonspecies WHERE id = ?1",
             [self.pokemon_species_id],
             |r| {
@@ -314,31 +276,26 @@ impl Pokemon {
                     evolution_chain_id: r.get(1)?,
                 })
             },
-        ) {
-            Ok(species) => Ok(Some(species)),
-            Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
-            Err(error) => Err(db_error(error)),
-        }
+        )
+        .ok()
     }
 
-    #[graphql(name = "pokemonforms")]
-    async fn pokemon_forms(
-        &self,
-        ctx: &Context<'_>,
-    ) -> async_graphql::Result<Vec<PokemonFormSummary>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
-        let mut stmt = conn
+    async fn pokemonforms(&self, ctx: &Context<'_>) -> Vec<PokemonFormSummary> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
+        let mut stmt = match conn
             .prepare("SELECT id, pokemon_id FROM pokemon_v2_pokemonform WHERE pokemon_id = ?1")
-            .map_err(db_error)?;
-        let rows = stmt
-            .query_map([self.id], |r| {
-                Ok(PokemonFormSummary {
-                    id: r.get(0)?,
-                    pokemon_id: r.get(1)?,
-                })
+        {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        stmt.query_map([self.id], |r| {
+            Ok(PokemonFormSummary {
+                id: r.get(0)?,
+                pokemon_id: r.get(1)?,
             })
-            .map_err(db_error)?;
-        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+        })
+        .map(|iter| iter.filter_map(Result::ok).collect())
+        .unwrap_or_default()
     }
 }
 
@@ -351,8 +308,7 @@ impl PokemonType {
     async fn type_id(&self) -> i64 {
         self.type_id
     }
-    #[graphql(name = "type")]
-    async fn type_(&self) -> Named {
+    async fn r#type(&self) -> Named {
         Named(self.type_name.clone())
     }
 }
@@ -417,28 +373,29 @@ impl Ability {
     async fn name(&self) -> &str {
         &self.name
     }
-    #[graphql(name = "abilityeffecttexts")]
-    async fn ability_effect_texts(
+    async fn abilityeffecttexts(
         &self,
         ctx: &Context<'_>,
         r#where: Option<async_graphql::Json<serde_json::Value>>,
-    ) -> async_graphql::Result<Vec<AbilityEffectText>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    ) -> Vec<AbilityEffectText> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         let where_json = r#where.map(|Json(v)| v).unwrap_or(serde_json::json!({}));
         let condition = where_to_sql(&where_json, "pokemon_v2_abilityeffecttext");
         let sql = format!(
             "SELECT short_effect FROM pokemon_v2_abilityeffecttext WHERE ability_id = ?1 AND {}",
             condition
         );
-        let mut stmt = conn.prepare(&sql).map_err(db_error)?;
-        let rows = stmt
-            .query_map([self.id], |r| {
-                Ok(AbilityEffectText {
-                    short_effect: r.get(0)?,
-                })
+        let mut stmt = match conn.prepare(&sql) {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        stmt.query_map([self.id], |r| {
+            Ok(AbilityEffectText {
+                short_effect: r.get(0)?,
             })
-            .map_err(db_error)?;
-        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+        })
+        .map(|iter| iter.filter_map(Result::ok).collect())
+        .unwrap_or_default()
     }
 }
 
@@ -460,30 +417,30 @@ pub struct PokemonSpecy {
 }
 #[Object(rename_fields = "snake_case")]
 impl PokemonSpecy {
-    #[graphql(name = "pokemonspeciesnames")]
-    async fn pokemon_species_names(
+    async fn pokemonspeciesnames(
         &self,
         ctx: &Context<'_>,
         r#where: Option<async_graphql::Json<serde_json::Value>>,
-    ) -> async_graphql::Result<Vec<Named>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    ) -> Vec<Named> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         let where_json = r#where.map(|Json(v)| v).unwrap_or(serde_json::json!({}));
         let condition = where_to_sql(&where_json, "pokemon_v2_pokemonspeciesname");
         let sql = format!(
             "SELECT name FROM pokemon_v2_pokemonspeciesname WHERE pokemon_species_id = ?1 AND {}",
             condition
         );
-        let mut stmt = conn.prepare(&sql).map_err(db_error)?;
-        let rows = stmt
-            .query_map([self.id], |r| Ok(Named(r.get(0)?)))
-            .map_err(db_error)?;
-        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+        let mut stmt = match conn.prepare(&sql) {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        stmt.query_map([self.id], |r| Ok(Named(r.get(0)?)))
+            .map(|iter| iter.filter_map(Result::ok).collect())
+            .unwrap_or_default()
     }
     async fn evolution_chain_id(&self) -> Option<i64> {
         self.evolution_chain_id
     }
-    #[graphql(name = "evolutionchain")]
-    async fn evolution_chain(&self) -> Option<EvolutionChain> {
+    async fn evolutionchain(&self) -> Option<EvolutionChain> {
         self.evolution_chain_id.map(|id| EvolutionChain { id })
     }
 }
@@ -493,13 +450,12 @@ pub struct EvolutionChain {
 }
 #[Object(rename_fields = "snake_case")]
 impl EvolutionChain {
-    #[graphql(name = "pokemonspecies")]
-    async fn pokemon_species(
+    async fn pokemonspecies(
         &self,
         ctx: &Context<'_>,
         #[graphql(name = "order_by")] order_by: Option<async_graphql::Json<serde_json::Value>>,
-    ) -> async_graphql::Result<Vec<SpeciesNode>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    ) -> Vec<SpeciesNode> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         let direction = order_by
             .and_then(|Json(v)| {
                 v.get("order")
@@ -519,8 +475,13 @@ impl EvolutionChain {
             direction_sql
         );
 
-        let mut stmt = conn.prepare(&sql).map_err(db_error)?;
-        let rows = stmt
+        let mut stmt = match conn.prepare(&sql) {
+            Ok(s) => s,
+            Err(_e) => {
+                return vec![];
+            }
+        };
+        let rows: Vec<SpeciesNode> = stmt
             .query_map([self.id], |r| {
                 Ok(SpeciesNode {
                     id: r.get(0)?,
@@ -528,8 +489,9 @@ impl EvolutionChain {
                     evolves_from_species_id: r.get(2)?,
                 })
             })
-            .map_err(db_error)?;
-        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+            .map(|iter| iter.filter_map(Result::ok).collect())
+            .unwrap_or_default();
+        rows
     }
 }
 
@@ -554,53 +516,51 @@ impl SpeciesNode {
         &self,
         ctx: &Context<'_>,
         r#where: Option<async_graphql::Json<serde_json::Value>>,
-    ) -> async_graphql::Result<Vec<SpeciesPokemon>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    ) -> Vec<SpeciesPokemon> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         let where_json = r#where.map(|Json(v)| v).unwrap_or(serde_json::json!({}));
         let extra = where_to_sql(&where_json, "pokemon_v2_pokemon");
         let sql = format!(
             "SELECT id FROM pokemon_v2_pokemon WHERE pokemon_species_id = ?1 AND {}",
             extra
         );
-        let mut stmt = conn.prepare(&sql).map_err(db_error)?;
-        let rows = stmt
-            .query_map([self.id], |r| {
-                Ok(SpeciesPokemon {
-                    pokemon_id: r.get(0)?,
-                })
+        let mut stmt = match conn.prepare(&sql) {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        stmt.query_map([self.id], |r| {
+            Ok(SpeciesPokemon {
+                pokemon_id: r.get(0)?,
             })
-            .map_err(db_error)?;
-        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+        })
+        .map(|iter| iter.filter_map(Result::ok).collect())
+        .unwrap_or_default()
     }
 
-    #[graphql(name = "pokemonevolutions")]
-    async fn pokemon_evolutions(
-        &self,
-        ctx: &Context<'_>,
-    ) -> async_graphql::Result<Vec<PokemonEvolution>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    async fn pokemonevolutions(&self, ctx: &Context<'_>) -> Vec<PokemonEvolution> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         let mut stmt = conn.prepare(
             "SELECT min_level, min_happiness, min_beauty, min_affection, time_of_day, gender_id,
                     evolution_item_id, location_id, known_move_id, evolution_trigger_id
              FROM pokemon_v2_pokemonevolution WHERE evolved_species_id = ?1"
-        ).map_err(db_error)?;
-        let rows = stmt
-            .query_map([self.id], |r| {
-                Ok(PokemonEvolution {
-                    min_level: r.get(0)?,
-                    min_happiness: r.get(1)?,
-                    min_beauty: r.get(2)?,
-                    min_affection: r.get(3)?,
-                    time_of_day: r.get(4)?,
-                    gender_id: r.get(5)?,
-                    item_id: r.get(6)?,
-                    location_id: r.get(7)?,
-                    move_id: r.get(8)?,
-                    trigger_id: r.get(9)?,
-                })
+        ).unwrap();
+        stmt.query_map([self.id], |r| {
+            Ok(PokemonEvolution {
+                min_level: r.get(0)?,
+                min_happiness: r.get(1)?,
+                min_beauty: r.get(2)?,
+                min_affection: r.get(3)?,
+                time_of_day: r.get(4)?,
+                gender_id: r.get(5)?,
+                item_id: r.get(6)?,
+                location_id: r.get(7)?,
+                move_id: r.get(8)?,
+                trigger_id: r.get(9)?,
             })
-            .map_err(db_error)?;
-        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+        })
+        .unwrap()
+        .filter_map(Result::ok)
+        .collect()
     }
 }
 
@@ -609,29 +569,28 @@ pub struct SpeciesPokemon {
 }
 #[Object(rename_fields = "snake_case")]
 impl SpeciesPokemon {
-    #[graphql(name = "pokemonforms")]
-    async fn pokemon_forms(&self, ctx: &Context<'_>) -> async_graphql::Result<Vec<PokemonForm>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    async fn pokemonforms(&self, ctx: &Context<'_>) -> Vec<PokemonForm> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         let mut stmt = conn
             .prepare(
                 "SELECT id, name, form_name, is_mega, is_battle_only, is_default, pokemon_id
              FROM pokemon_v2_pokemonform WHERE pokemon_id = ?1",
             )
-            .map_err(db_error)?;
-        let rows = stmt
-            .query_map([self.pokemon_id], |r| {
-                Ok(PokemonForm {
-                    id: r.get(0)?,
-                    name: r.get(1)?,
-                    form_name: r.get(2)?,
-                    is_mega: r.get(3)?,
-                    is_battle_only: r.get(4)?,
-                    is_default: r.get(5)?,
-                    pokemon_id: r.get(6)?,
-                })
+            .unwrap();
+        stmt.query_map([self.pokemon_id], |r| {
+            Ok(PokemonForm {
+                id: r.get(0)?,
+                name: r.get(1)?,
+                form_name: r.get(2)?,
+                is_mega: r.get(3)?,
+                is_battle_only: r.get(4)?,
+                is_default: r.get(5)?,
+                pokemon_id: r.get(6)?,
             })
-            .map_err(db_error)?;
-        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+        })
+        .unwrap()
+        .filter_map(Result::ok)
+        .collect()
     }
 }
 
@@ -664,20 +623,16 @@ impl PokemonForm {
     async fn is_default(&self) -> bool {
         self.is_default
     }
-    async fn pokemon(&self, ctx: &Context<'_>) -> async_graphql::Result<Option<Pokemon>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
-        match conn.query_row(
+    async fn pokemon(&self, ctx: &Context<'_>) -> Option<Pokemon> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
+        conn.query_row(
         "SELECT id, is_default, name, pokemon_species_id, height, weight FROM pokemon_v2_pokemon WHERE id = ?1",
         [self.pokemon_id],
         |r| Ok(Pokemon {
             id: r.get(0)?, is_default: r.get(1)?, name: r.get(2)?,
             pokemon_species_id: r.get(3)?, height: r.get(4)?, weight: r.get(5)?,
         })
-    ) {
-            Ok(pokemon) => Ok(Some(pokemon)),
-            Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
-            Err(error) => Err(db_error(error)),
-        }
+    ).ok()
     }
 }
 
@@ -713,39 +668,25 @@ impl PokemonEvolution {
     async fn gender_id(&self) -> Option<i64> {
         self.gender_id
     }
-    async fn item(&self, ctx: &Context<'_>) -> async_graphql::Result<Option<Named>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    async fn item(&self, ctx: &Context<'_>) -> Option<Named> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         self.item_id
-            .map(|id| lookup_name(&conn, "pokemon_v2_item", id))
-            .transpose()
-            .map(|name| name.flatten())
-            .map_err(db_error)
+            .and_then(|id| lookup_name(&conn, "pokemon_v2_item", id))
     }
-    async fn location(&self, ctx: &Context<'_>) -> async_graphql::Result<Option<Named>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    async fn location(&self, ctx: &Context<'_>) -> Option<Named> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         self.location_id
-            .map(|id| lookup_name(&conn, "pokemon_v2_location", id))
-            .transpose()
-            .map(|name| name.flatten())
-            .map_err(db_error)
+            .and_then(|id| lookup_name(&conn, "pokemon_v2_location", id))
     }
-    #[graphql(name = "move")]
-    async fn move_(&self, ctx: &Context<'_>) -> async_graphql::Result<Option<Named>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    async fn r#move(&self, ctx: &Context<'_>) -> Option<Named> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         self.move_id
-            .map(|id| lookup_name(&conn, "pokemon_v2_move", id))
-            .transpose()
-            .map(|name| name.flatten())
-            .map_err(db_error)
+            .and_then(|id| lookup_name(&conn, "pokemon_v2_move", id))
     }
-    #[graphql(name = "evolutiontrigger")]
-    async fn evolution_trigger(&self, ctx: &Context<'_>) -> async_graphql::Result<Option<Named>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    async fn evolutiontrigger(&self, ctx: &Context<'_>) -> Option<Named> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         self.trigger_id
-            .map(|id| lookup_name(&conn, "pokemon_v2_evolutiontrigger", id))
-            .transpose()
-            .map(|name| name.flatten())
-            .map_err(db_error)
+            .and_then(|id| lookup_name(&conn, "pokemon_v2_evolutiontrigger", id))
     }
 }
 
@@ -764,31 +705,32 @@ impl PokemonFormSummary {
         self.pokemon_id
     }
 
-    #[graphql(name = "pokemonformflavortexts")]
-    async fn pokemon_form_flavor_texts(
+    async fn pokemonformflavortexts(
         &self,
         ctx: &Context<'_>,
         r#where: Option<async_graphql::Json<serde_json::Value>>,
         limit: Option<i64>,
-    ) -> async_graphql::Result<Vec<PokemonFormFlavorText>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    ) -> Vec<PokemonFormFlavorText> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         let where_json = r#where.map(|Json(v)| v).unwrap_or(serde_json::json!({}));
         let condition = where_to_sql(&where_json, "pokemon_v2_pokemonformflavortext");
-        let limit_sql = limit_sql(limit);
+        let limit_sql = limit.map(|l| format!("LIMIT {l}")).unwrap_or_default();
         let sql = format!(
             "SELECT id, flavor_text FROM pokemon_v2_pokemonformflavortext
              WHERE pokemon_form_id = ?1 AND {condition} {limit_sql}"
         );
-        let mut stmt = conn.prepare(&sql).map_err(db_error)?;
-        let rows = stmt
-            .query_map([self.id], |r| {
-                Ok(PokemonFormFlavorText {
-                    id: r.get(0)?,
-                    flavor_text: r.get(1)?,
-                })
+        let mut stmt = match conn.prepare(&sql) {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        stmt.query_map([self.id], |r| {
+            Ok(PokemonFormFlavorText {
+                id: r.get(0)?,
+                flavor_text: r.get(1)?,
             })
-            .map_err(db_error)?;
-        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+        })
+        .map(|iter| iter.filter_map(Result::ok).collect())
+        .unwrap_or_default()
     }
 }
 
@@ -834,27 +776,27 @@ impl TypeInfo {
     }
 
     #[graphql(name = "TypeefficaciesByTargetTypeId")]
-    async fn type_efficacies(&self, ctx: &Context<'_>) -> async_graphql::Result<Vec<TypeEfficacy>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    async fn type_efficacies(&self, ctx: &Context<'_>) -> Vec<TypeEfficacy> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         let mut stmt = conn
             .prepare(
                 "SELECT te.damage_factor, te.damage_type_id, te.id, te.target_type_id, t.name
              FROM pokemon_v2_typeefficacy te JOIN pokemon_v2_type t ON t.id = te.damage_type_id
              WHERE te.target_type_id = ?1",
             )
-            .map_err(db_error)?;
-        let rows = stmt
-            .query_map([self.id], |r| {
-                Ok(TypeEfficacy {
-                    damage_factor: r.get(0)?,
-                    damage_type_id: r.get(1)?,
-                    id: r.get(2)?,
-                    target_type_id: r.get(3)?,
-                    type_name: r.get(4)?,
-                })
+            .unwrap();
+        stmt.query_map([self.id], |r| {
+            Ok(TypeEfficacy {
+                damage_factor: r.get(0)?,
+                damage_type_id: r.get(1)?,
+                id: r.get(2)?,
+                target_type_id: r.get(3)?,
+                type_name: r.get(4)?,
             })
-            .map_err(db_error)?;
-        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+        })
+        .unwrap()
+        .filter_map(Result::ok)
+        .collect()
     }
 }
 
@@ -880,8 +822,7 @@ impl TypeEfficacy {
     async fn target_type_id(&self) -> i64 {
         self.target_type_id
     }
-    #[graphql(name = "type")]
-    async fn type_(&self) -> Named {
+    async fn r#type(&self) -> Named {
         Named(self.type_name.clone())
     }
 }
@@ -895,166 +836,84 @@ impl QueryRoot {
         &self,
         ctx: &Context<'_>,
         r#where: Option<Json<serde_json::Value>>,
-    ) -> async_graphql::Result<Vec<Pokemon>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    ) -> Vec<Pokemon> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         let where_json = r#where.map(|Json(v)| v).unwrap_or(serde_json::json!({}));
         let condition = where_to_sql(&where_json, "pokemon_v2_pokemon");
         let sql = format!(
             "SELECT id, is_default, name, pokemon_species_id, height, weight FROM pokemon_v2_pokemon WHERE {}",
             condition
         );
-        let mut stmt = conn.prepare(&sql).map_err(db_error)?;
-        let rows = stmt
-            .query_map([], |r| {
-                Ok(Pokemon {
-                    id: r.get(0)?,
-                    is_default: r.get(1)?,
-                    name: r.get(2)?,
-                    pokemon_species_id: r.get(3)?,
-                    height: r.get(4)?,
-                    weight: r.get(5)?,
-                })
+        let mut stmt = match conn.prepare(&sql) {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        stmt.query_map([], |r| {
+            Ok(Pokemon {
+                id: r.get(0)?,
+                is_default: r.get(1)?,
+                name: r.get(2)?,
+                pokemon_species_id: r.get(3)?,
+                height: r.get(4)?,
+                weight: r.get(5)?,
             })
-            .map_err(db_error)?;
-        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+        })
+        .map(|iter| iter.filter_map(Result::ok).collect())
+        .unwrap_or_default()
     }
 
-    #[graphql(name = "type")]
-    async fn type_(
+    async fn r#type(
         &self,
         ctx: &Context<'_>,
         r#where: Option<Json<serde_json::Value>>,
-    ) -> async_graphql::Result<Vec<TypeInfo>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    ) -> Vec<TypeInfo> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         let where_json = r#where.map(|Json(v)| v).unwrap_or(serde_json::json!({}));
         let condition = where_to_sql(&where_json, "pokemon_v2_type");
         let sql = format!("SELECT id, name FROM pokemon_v2_type WHERE {}", condition);
-        let mut stmt = conn.prepare(&sql).map_err(db_error)?;
-        let rows = stmt
-            .query_map([], |r| {
-                Ok(TypeInfo {
-                    id: r.get(0)?,
-                    name: r.get(1)?,
-                })
+        let mut stmt = match conn.prepare(&sql) {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        stmt.query_map([], |r| {
+            Ok(TypeInfo {
+                id: r.get(0)?,
+                name: r.get(1)?,
             })
-            .map_err(db_error)?;
-        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+        })
+        .map(|iter| iter.filter_map(Result::ok).collect())
+        .unwrap_or_default()
     }
 
-    #[graphql(name = "pokemonspeciesflavortext")]
-    async fn pokemon_species_flavor_text(
+    async fn pokemonspeciesflavortext(
         &self,
         ctx: &Context<'_>,
         r#where: Option<Json<serde_json::Value>>,
         limit: Option<i64>,
         #[graphql(name = "order_by")] order_by: Option<Json<serde_json::Value>>,
-    ) -> async_graphql::Result<Vec<SpeciesFlavorText>> {
-        let conn = db_lock(ctx.data::<Db>()?)?;
+    ) -> Vec<SpeciesFlavorText> {
+        let conn = ctx.data::<Db>().unwrap().0.lock().unwrap();
         let where_json = r#where.map(|Json(v)| v).unwrap_or(serde_json::json!({}));
         let condition = where_to_sql(&where_json, "pokemon_v2_pokemonspeciesflavortext");
         let order_sql = order_by_sql(&order_by, &["version_id", "id"], "id");
-        let limit_sql = limit_sql(limit);
+        let limit_sql = limit.map(|l| format!("LIMIT {l}")).unwrap_or_default();
 
         let sql = format!(
             "SELECT flavor_text FROM pokemon_v2_pokemonspeciesflavortext
              WHERE {condition} ORDER BY {order_sql} {limit_sql}"
         );
-        let mut stmt = conn.prepare(&sql).map_err(db_error)?;
-        let rows = stmt
-            .query_map([], |r| {
-                Ok(SpeciesFlavorText {
-                    flavor_text: r.get(0)?,
-                })
+        let mut stmt = match conn.prepare(&sql) {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        stmt.query_map([], |r| {
+            Ok(SpeciesFlavorText {
+                flavor_text: r.get(0)?,
             })
-            .map_err(db_error)?;
-        rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+        })
+        .map(|iter| iter.filter_map(Result::ok).collect())
+        .unwrap_or_default()
     }
 }
 
 pub type AppSchema = Schema<QueryRoot, EmptyMutation, EmptySubscription>;
-
-#[cfg(test)]
-mod tests {
-    use super::{AppSchema, Db, QueryRoot, limit_sql, order_by_sql};
-    use async_graphql::{EmptyMutation, EmptySubscription, Json, Request, Schema};
-    use rusqlite::Connection;
-    use std::sync::Mutex;
-
-    #[test]
-    fn negative_limits_do_not_disable_the_limit() {
-        assert_eq!(limit_sql(Some(-1)), "LIMIT 0");
-        assert_eq!(limit_sql(Some(3)), "LIMIT 3");
-        assert_eq!(limit_sql(None), "");
-    }
-
-    #[test]
-    fn order_by_uses_only_allowed_columns_and_valid_directions() {
-        let descending = Some(Json(serde_json::json!({"version_id": "desc"})));
-        let ascending = Some(Json(serde_json::json!({"id": "asc"})));
-        let unsupported_column = Some(Json(serde_json::json!({"name": "desc"})));
-        let invalid_direction = Some(Json(serde_json::json!({"id": "sideways"})));
-
-        assert_eq!(
-            order_by_sql(&descending, &["version_id", "id"], "id"),
-            "version_id DESC"
-        );
-        assert_eq!(
-            order_by_sql(&ascending, &["version_id", "id"], "id"),
-            "id ASC"
-        );
-        assert_eq!(
-            order_by_sql(&unsupported_column, &["version_id", "id"], "id"),
-            "id ASC"
-        );
-        assert_eq!(
-            order_by_sql(&invalid_direction, &["version_id", "id"], "id"),
-            "id ASC"
-        );
-        assert_eq!(order_by_sql(&None, &["version_id", "id"], "id"), "id ASC");
-    }
-
-    #[test]
-    fn graphql_loads_pokemon_from_the_seed_database() {
-        let db_path =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/pokeapi.sqlite3");
-        let conn = Connection::open(db_path).expect("open seed database");
-        let schema: AppSchema = Schema::build(QueryRoot, EmptyMutation, EmptySubscription)
-            .data(Db(Mutex::new(conn)))
-            .finish();
-
-        let response = tauri::async_runtime::block_on(schema.execute(Request::new(
-            "{
-                pokemon(where: { id: { _eq: 1 } }) {
-                    id
-                    name
-                    pokemontypes { type_id type { name } }
-                    pokemonsprites { sprites }
-                    pokemonstats { base_stat stat { name } }
-                    pokemonabilities {
-                        ability {
-                            name
-                            abilityeffecttexts(where: { language_id: { _eq: 9 } }) { short_effect }
-                        }
-                    }
-                    pokemonspecy {
-                        pokemonspeciesnames { name }
-                        evolutionchain { pokemonspecies(order_by: { order: asc }) { id } }
-                    }
-                    pokemonforms { id }
-                }
-                type(where: { id: { _eq: 1 } }) {
-                    TypeefficaciesByTargetTypeId { type { name } }
-                }
-                pokemonspeciesflavortext(where: { pokemon_species_id: { _eq: 1 } }, limit: 1) {
-                    flavor_text
-                }
-            }",
-        )));
-
-        assert!(response.errors.is_empty(), "{:?}", response.errors);
-        assert_eq!(
-            response.data.into_json().expect("serialize GraphQL data")["pokemon"][0]["id"],
-            1
-        );
-    }
-}

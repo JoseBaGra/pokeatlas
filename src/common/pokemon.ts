@@ -1,19 +1,12 @@
 import type { Pokemon, PokemonEvolution, PokemonStat } from '@/common/graphql/PokemonQuery';
 import { kebabToCapitalized } from './textManipulation';
 import { PokemonData } from './graphql/PokemonByTypeQuery';
-import FALLBACK_POKEBALL from '@/assets/balls/poke-ball.svg?url';
-import FALLBACK_ULTRABALL from '@/assets/balls/ultra-ball.svg?url';
+
+const FALLBACK_POKEBALL = '/assets/balls/poke-ball.svg';
+const FALLBACK_ULTRABALL = '/assets/balls/ultra-ball.svg';
 
 export const getPokemonStats = (pokemonStats: PokemonStat[]) => {
-  const stats = {
-    'hp': 0,
-    'attack': 0,
-    'defense': 0,
-    'special-attack': 0,
-    'special-defense': 0,
-    'speed': 0,
-    'total': 0,
-  };
+  const stats = { 'hp': 0, 'attack': 0, 'defense': 0, 'special-attack': 0, 'special-defense': 0, 'speed': 0, 'total': 0 };
   let total = 0;
   pokemonStats.forEach((stat) => {
     stats[stat.stat.name as keyof typeof stats] = stat.base_stat;
@@ -193,10 +186,7 @@ const EVOLUTION_METHOD_EXCEPTIONS = new Map([
   ['Lunala', ['Level 53 in Moon, Ultra Moon, Shield, or Violet']],
   ['Dusk Mane Necrozma', ['Use N-Solarizer with Solgaleo']],
   ['Dawn Wings Necrozma', ['Use N-Lunarizer with Lunala']],
-  [
-    'Ultra Necrozma',
-    ['Ultra Burst Dusk Mane Necrozma or Dawn Wings Necrozma while holding Ultranecrozium Z'],
-  ],
+  ['Ultra Necrozma', ['Ultra Burst Dusk Mane Necrozma or Dawn Wings Necrozma while holding Ultranecrozium Z']],
   // Galar
   ["Sirfetch'd", ['Land three critical hits in one battle']],
   ['Weezing Galar', ['Level 35 in Galar']],
@@ -224,33 +214,12 @@ const EVOLUTION_METHOD_EXCEPTIONS = new Map([
   ['Ursaluna', ['Use Peat Block during a full moon']],
   ['Overqwil', ['Use Barb Barrage in the strong style 20 times', 'Level up knowing Barb Barrage']],
   ['Sneasler', ['Level up holding Razor Claw at day']],
-  [
-    'Basculegion Male',
-    ['Level up White-Striped Basculin after losing at least 294 HP from recoil damage'],
-  ],
-  [
-    'Basculegion Female',
-    ['Level up White-Striped Basculin after losing at least 294 HP from recoil damage'],
-  ],
+  ['Basculegion Male', ['Level up White-Striped Basculin after losing at least 294 HP from recoil damage']],
+  ['Basculegion Female', ['Level up White-Striped Basculin after losing at least 294 HP from recoil damage']],
   // Paldea
-  [
-    'Brambleghast',
-    [
-      "Level up whilst outside of its Poké Ball after walking 1,000 steps using the Let's Go! feature",
-    ],
-  ],
-  [
-    'Pawmot',
-    [
-      "Level up whilst outside of its Poké Ball after walking 1,000 steps using the Let's Go! feature",
-    ],
-  ],
-  [
-    'Rabsca',
-    [
-      "Level up whilst outside of its Poké Ball after walking 1,000 steps using the Let's Go! feature",
-    ],
-  ],
+  ['Brambleghast', ["Level up whilst outside of its Poké Ball after walking 1,000 steps using the Let's Go! feature"]],
+  ['Pawmot', ["Level up whilst outside of its Poké Ball after walking 1,000 steps using the Let's Go! feature"]],
+  ['Rabsca', ["Level up whilst outside of its Poké Ball after walking 1,000 steps using the Let's Go! feature"]],
   ['Palafin', ['Level 38 while in a Union Circle group']],
   ['Kingambit', ["Level up after defeating three Bisharp that hold a Leader's Crest"]],
   ['Gholdengo', ['Level up with 999 Gimmighoul Coins in the Bag']],
@@ -262,10 +231,7 @@ const EVOLUTION_METHOD_EXCEPTIONS = new Map([
 
 const GENDER_SUFFIX: Record<number, string> = { 1: ' Female only', 2: ' Male only' };
 
-export const getPokemonEvolutionMethod = (
-  pokemonForm: string,
-  evolution: PokemonEvolution,
-): string[] => {
+export const getPokemonEvolutionMethod = (pokemonForm: string, evolution: PokemonEvolution): string[] => {
   if (EVOLUTION_METHOD_EXCEPTIONS.has(pokemonForm)) {
     return EVOLUTION_METHOD_EXCEPTIONS.get(pokemonForm) ?? [];
   }
@@ -288,12 +254,7 @@ export const getPokemonEvolutionMethod = (
 
   if (trigger === 'trade') {
     const item = evolution?.item;
-    return [
-      ['Trade', item ? ` with ${kebabToCapitalized(item.name)}` : '']
-        .filter(Boolean)
-        .join('')
-        .trim(),
-    ];
+    return [['Trade', item ? ` with ${kebabToCapitalized(item.name)}` : ''].filter(Boolean).join('').trim()];
   }
 
   if (trigger === 'use-item') {
@@ -310,15 +271,9 @@ export const getSpriteUrls = (pokemon: Pokemon | PokemonData) => {
   const home = sprites.other?.home;
   const isTerapagosStellar = pokemon.name === 'terapagos-stellar';
   return {
-    default: [
-      artwork?.front_default ?? 'null1',
-      home?.front_default ?? 'null2',
-      FALLBACK_POKEBALL,
-    ].filter(Boolean),
-    shiny: [
-      artwork?.front_shiny ?? 'null1',
-      (isTerapagosStellar ? sprites.front_shiny : home?.front_shiny) ?? 'null2',
-      FALLBACK_ULTRABALL,
-    ].filter(Boolean),
+    default: [artwork?.front_default ?? 'null1', home?.front_default ?? 'null2', FALLBACK_POKEBALL].filter(Boolean),
+    shiny: [artwork?.front_shiny ?? 'null1', (isTerapagosStellar ? sprites.front_shiny : home?.front_shiny) ?? 'null2', FALLBACK_ULTRABALL].filter(
+      Boolean,
+    ),
   };
 };
