@@ -3,7 +3,10 @@ import { useEffect, useState } from 'react';
 import './TypeEffectiveness.scss';
 import { useQuery } from '@apollo/client/react';
 import { usePokemonType1, usePokemonType2 } from '@/store/localStore';
-import { getTypeEffectiveness, type TypeEffectivenessData } from '@/common/graphql/TypeEffectivenessQuery';
+import {
+  getTypeEffectiveness,
+  type TypeEffectivenessData,
+} from '@/common/graphql/TypeEffectivenessQuery';
 import { capitalizeFirstLetter } from '@/common/textManipulation';
 
 const FRACTIONS = {
@@ -29,7 +32,9 @@ const computeEffectiveness = (data: TypeEffectivenessData): TypeEffectivenessSta
 
   typeEfficacies.forEach((entry, i) => {
     const targetType = entry.type.name;
-    const type1Factor = isSingleType ? 100 : (data.type[1].TypeefficaciesByTargetTypeId[i]?.damage_factor ?? 100);
+    const type1Factor = isSingleType
+      ? 100
+      : (data.type[1].TypeefficaciesByTargetTypeId[i]?.damage_factor ?? 100);
     const damageFactor = (entry.damage_factor * type1Factor) / 100;
 
     if (damageFactor === 0) {
@@ -70,7 +75,11 @@ const TypeEffectiveness = () => {
 
   const { superEffective, normalEffective, resist, immune } = effectiveness;
 
-  const renderList = (items: string[], getIndicator: (type: string) => string, getSuffix?: (type: string) => string) => (
+  const renderList = (
+    items: string[],
+    getIndicator: (type: string) => string,
+    getSuffix?: (type: string) => string,
+  ) => (
     <List.Root variant='plain'>
       {items.length === 0 ? (
         <List.Item className='type-color type-color--none'>Nothing</List.Item>

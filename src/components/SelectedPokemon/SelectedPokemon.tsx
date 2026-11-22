@@ -1,11 +1,23 @@
 import { useCurrentPokemonId, useLocalStoreActions } from '@/store/localStore';
 import { useQuery } from '@apollo/client/react';
-import { getPokemonWithEvolutions, type PokemonWithEvolutions } from '@/common/graphql/PokemonQuery';
+import {
+  getPokemonWithEvolutions,
+  type PokemonWithEvolutions,
+} from '@/common/graphql/PokemonQuery';
 import { getSpriteUrls } from '@/common/pokemon';
 import { fixPokeApiName } from '@/common/textManipulation';
-import { Button, CloseButton, Dialog, Portal, Spinner, Tabs, useDisclosure, useTabs } from '@chakra-ui/react';
+import {
+  Button,
+  CloseButton,
+  Dialog,
+  Portal,
+  Spinner,
+  Tabs,
+  useDisclosure,
+  useTabs,
+} from '@chakra-ui/react';
 import './SelectedPokemon.scss';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { PokemonType } from '@/types/types';
 import PokemonDescription from '../PokemonDescription/PokemonDescription';
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
@@ -13,7 +25,6 @@ import PokemonEvolutions from '../PokemonEvolutions/PokemonEvolutions';
 import { useRegisterChakraDialog } from '@/hooks/useRegisterChakraDialog';
 
 function SelectedPokemon() {
-  const [buttonClass, setButtonClass] = useState('');
   const currentPokemonId = useCurrentPokemonId();
   const { setPokemonType1, setPokemonType2, setShowShiny } = useLocalStoreActions();
   const tabs = useTabs({ defaultValue: 'description' });
@@ -25,21 +36,20 @@ function SelectedPokemon() {
     skip: currentPokemonId === null,
   });
 
-  useEffect(() => {
-    if (data) {
-      if (data.pokemon[0].pokemontypes.length < 2) {
-        setPokemonType1(`${data.pokemon[0].pokemontypes[0].type_id}` as PokemonType);
-        setPokemonType2(`${data.pokemon[0].pokemontypes[0].type_id}` as PokemonType);
-        setButtonClass(`pokemon-button--${data.pokemon[0].pokemontypes[0].type.name}-${data.pokemon[0].pokemontypes[0].type.name}`);
-      } else {
-        setPokemonType1(`${data.pokemon[0].pokemontypes[0].type_id}` as PokemonType);
-        setPokemonType2((`${data.pokemon[0].pokemontypes[1]?.type_id}` || `${data.pokemon[0].pokemontypes[0]?.type_id}`) as PokemonType);
-        setButtonClass(`pokemon-button--${data.pokemon[0].pokemontypes[0].type.name}-${data.pokemon[0].pokemontypes[1].type.name}`);
-      }
-    }
+  const pokemon = data?.pokemon?.[0];
+  const primaryType = pokemon?.pokemontypes[0];
+  const secondaryType = pokemon?.pokemontypes[1] ?? primaryType;
+  const buttonClass =
+    primaryType?.type?.name && secondaryType?.type?.name
+      ? `pokemon-button--${primaryType.type.name}-${secondaryType.type.name}`
+      : '';
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data]);
+  useEffect(() => {
+    if (!primaryType?.type_id || !secondaryType?.type_id) return;
+
+    setPokemonType1(`${primaryType.type_id}` as PokemonType);
+    setPokemonType2(`${secondaryType.type_id}` as PokemonType);
+  }, [primaryType, secondaryType, setPokemonType1, setPokemonType2]);
 
   const { open, onOpen, onClose } = useDisclosure();
   useRegisterChakraDialog(open, onClose);
@@ -50,24 +60,43 @@ function SelectedPokemon() {
   };
 
   if (!currentPokemonId) return null;
+  if (!pokemon && !loading) return null;
+
   return (
-    <Dialog.Root placement='center' motionPreset='slide-in-bottom' size='xl' open={open} onEscapeKeyDown={onClose} onInteractOutside={onClose}>
+    <Dialog.Root
+      placement='center'
+      motionPreset='slide-in-bottom'
+      size='xl'
+      open={open}
+      onEscapeKeyDown={onClose}
+      onInteractOutside={onClose}
+    >
       <Dialog.Trigger asChild>
-        <Button className={`pokemon-button ${buttonClass} ${loading ? 'pokemon-button--loading' : ''}`} disabled={loading} onClick={openDialog}>
-          {loading ? (
+        <Button
+          className={`pokemon-button ${buttonClass} ${loading ? 'pokemon-button--loading' : ''}`}
+          disabled={loading}
+          onClick={openDialog}
+        >
+          {loading || !pokemon ? (
             <Spinner />
           ) : (
             <>
               <ImageWithMultipleFallback
                 className='pokemon-button-image'
-                srcList={data?.pokemon[0] ? getSpriteUrls(data.pokemon[0]).default : []}
-                alt={`${fixPokeApiName(data?.pokemon[0].name || '')}`}
+                srcList={getSpriteUrls(pokemon).default}
+                alt={`${fixPokeApiName(pokemon.name || '')}`}
               />
               <span className='pokemon-button-text'>
-                <span className='pokemon-button-id'>{'#' + data?.pokemon[0].pokemon_species_id.toString().padStart(4, '0')}</span>
-                <span className='pokemon-button-name'>{fixPokeApiName(data?.pokemon[0].name || '')}</span>
+                <span className='pokemon-button-id'>
+                  {'#' + pokemon.pokemon_species_id.toString().padStart(4, '0')}
+                </span>
+                <span className='pokemon-button-name'>{fixPokeApiName(pokemon.name || '')}</span>
               </span>
-              <img className='pokemon-button-ellipsis' src='/assets/fa/ellipsis.svg' alt='ellipsis icon' />
+              <img
+                className='pokemon-button-ellipsis'
+                src='/assets/icons/ellipsis.svg'
+                alt='ellipsis icon'
+              />
             </>
           )}
         </Button>
@@ -77,7 +106,7 @@ function SelectedPokemon() {
         <Dialog.Positioner>
           <Dialog.Content className='pokemon-button-dialog-container'>
             <Dialog.Header className='pokemon-button-dialog-header'>
-              <Dialog.Title>Pokedex {fixPokeApiName(data?.pokemon[0].name || '')}</Dialog.Title>
+              <Dialog.Title>Pokedex {fixPokeApiName(pokemon?.name || '')}</Dialog.Title>
               <Dialog.CloseTrigger asChild>
                 <CloseButton size='md' onClick={onClose} />
               </Dialog.CloseTrigger>

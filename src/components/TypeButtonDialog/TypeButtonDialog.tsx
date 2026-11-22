@@ -14,7 +14,13 @@ const TypeButtonDialog = ({ type, changeCallback }: Readonly<Props>) => {
   useRegisterChakraDialog(open, onClose);
 
   return (
-    <Dialog.Root placement='center' motionPreset='slide-in-bottom' open={open} onEscapeKeyDown={onClose} onInteractOutside={onClose}>
+    <Dialog.Root
+      placement='center'
+      motionPreset='slide-in-bottom'
+      open={open}
+      onEscapeKeyDown={onClose}
+      onInteractOutside={onClose}
+    >
       <Dialog.Trigger asChild>
         <TypeButton text={POKEMON_TYPES[type]} onClick={onOpen} />
       </Dialog.Trigger>

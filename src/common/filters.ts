@@ -9,10 +9,17 @@ export const CUSTOM_ORDER = {
   'maushold-family-of-four': 5,
 };
 
-export const filterPokemonByType = (pokemonData: PokemonData[], type1: string, type2: string): PokemonData[] => {
+export const filterPokemonByType = (
+  pokemonData: PokemonData[],
+  type1: string,
+  type2: string,
+): PokemonData[] => {
   const filtered =
     type1 === type2 && type1 !== 'any'
-      ? pokemonData.filter((pokemon) => pokemon.pokemontypes.length === 1 && pokemon.pokemontypes[0].type.name === type1)
+      ? pokemonData.filter(
+          (pokemon) =>
+            pokemon.pokemontypes.length === 1 && pokemon.pokemontypes[0].type.name === type1,
+        )
       : pokemonData;
 
   return filtered.toSorted((a, b) => {
@@ -23,6 +30,8 @@ export const filterPokemonByType = (pokemonData: PokemonData[], type1: string, t
       return aOrder - bOrder;
     }
 
-    return a.pokemon_species_id === b.pokemon_species_id ? Number(a.id) - Number(b.id) : Number(a.pokemon_species_id) - Number(b.pokemon_species_id);
+    return a.pokemon_species_id === b.pokemon_species_id
+      ? Number(a.id) - Number(b.id)
+      : Number(a.pokemon_species_id) - Number(b.pokemon_species_id);
   });
 };
