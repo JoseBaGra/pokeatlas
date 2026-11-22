@@ -1,0 +1,2 @@
+export const POKEMON_ANY_TYPE_ID = '19';
+export const POKEMON_BY_TYPE_DEFAULT_PAGE_SIZE = 30;

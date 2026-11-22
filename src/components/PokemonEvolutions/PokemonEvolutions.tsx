@@ -15,9 +15,8 @@ import './PokemonEvolutions.scss';
 import type { pokemonStats } from '../PokemonStatsTable/PokemonStatsTable';
 import { getPokemonEvolutionMethod, getPokemonStats } from '@/common/pokemon';
 import { useTabs } from '@chakra-ui/react';
-
-const FALLBACK_POKEBALL = '/assets/balls/poke-ball.svg';
-const FALLBACK_ULTRABALL = '/assets/balls/ultra-ball.svg';
+import FALLBACK_POKEBALL from '@/assets/balls/poke-ball.svg?url';
+import FALLBACK_ULTRABALL from '@/assets/balls/ultra-ball.svg?url';
 
 const BABY_POKEMON_IDS = new Set([
   172, // Pichu

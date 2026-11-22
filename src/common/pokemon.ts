@@ -1,9 +1,8 @@
 import type { Pokemon, PokemonEvolution, PokemonStat } from '@/common/graphql/PokemonQuery';
 import { kebabToCapitalized } from './textManipulation';
 import { PokemonData } from './graphql/PokemonByTypeQuery';
-
-const FALLBACK_POKEBALL = '/assets/balls/poke-ball.svg';
-const FALLBACK_ULTRABALL = '/assets/balls/ultra-ball.svg';
+import FALLBACK_POKEBALL from '@/assets/balls/poke-ball.svg?url';
+import FALLBACK_ULTRABALL from '@/assets/balls/ultra-ball.svg?url';
 
 export const getPokemonStats = (pokemonStats: PokemonStat[]) => {
   const stats = { 'hp': 0, 'attack': 0, 'defense': 0, 'special-attack': 0, 'special-defense': 0, 'speed': 0, 'total': 0 };

@@ -375,7 +375,7 @@ async function convertToPng(blob: Blob): Promise<Blob> {
 function filenameFromUrl(url: string): string {
   try {
     const { pathname, hostname } = new URL(url);
-    const base = pathname.split('/').filter(Boolean).pop();
+    const base = pathname.split('/').findLast(Boolean);
     return `${(base ?? hostname).replace(/\.[^./]+$/, '')}.png`;
   } catch {
     return 'image.png';
@@ -478,10 +478,16 @@ export async function downloadFirstAvailableImage(
     try {
       // Ensure it's actually fetchable/cacheable before committing to it —
       // this is what "encounters" means: first one that successfully loads.
+      let objectUrl: string | null = null;
       if (autoRefresh) {
-        await redownloadImage(url, { quality, minTtlMs });
+        const result = await redownloadImage(url, { quality, minTtlMs });
+        objectUrl = result.objectUrl;
       } else {
-        await getCachedImage(url, { quality });
+        objectUrl = await getCachedImage(url, { quality });
+      }
+
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
       }
 
       await downloadImageAsPng(url, filename);

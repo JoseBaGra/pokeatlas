@@ -11,7 +11,7 @@ import { CloseButton, Dialog, HStack, Skeleton, Spinner, Table, VStack } from '@
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
 import { getPokemonStats, getSpriteUrls } from '@/common/pokemon';
 import { useThemeStore } from '@/store/themeStore';
-import MagnifyingGlass from '@/assets/fa/magnifying-glass.svg?react';
+import MagnifyingGlass from '@/assets/icons/magnifying-glass.svg?react';
 import PokemonSpriteEnlarger from '../PokemonSpriteEnlarger/PokemonSpriteEnlarger';
 
 type PokemonDescriptionSkeletonProps = {
