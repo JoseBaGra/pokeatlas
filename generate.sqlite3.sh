@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Clones PokeAPI, builds a standalone SQLite database, seeds sprite URLs,
-# optimizes the file size, and outputs directly into src-tauri/resources/.
+# Clones PokeAPI, builds and optimizes a standalone SQLite database in src-tauri/resources/.
 
 set -euo pipefail
 
@@ -13,61 +12,101 @@ ROOT_DIR="$(pwd)"
 TARGET_DIR="${ROOT_DIR}/src-tauri/resources"
 DEST_PATH="${TARGET_DIR}/${DB_NAME}"
 
-log() {
-  echo -e "\n>>> $1\n"
+if [ -t 1 ] || [ -t 2 ]; then
+  CYAN='\033[0;36m'
+  GREEN='\033[0;32m'
+  YELLOW='\033[0;33m'
+  RED='\033[0;31m'
+  BOLD='\033[1m'
+  NC='\033[0m'
+else
+  CYAN=''
+  GREEN=''
+  YELLOW=''
+  RED=''
+  BOLD=''
+  NC=''
+fi
+
+log_step() {
+  echo -e "${CYAN}>${NC} $1"
 }
 
-fail() {
-  echo -e "\nERROR: $1\n" >&2
+log_success() {
+  echo -e "${BOLD}${GREEN}$1${NC}"
+}
+
+log_warning() {
+  echo -e "${BOLD}${YELLOW}$1${NC}"
+}
+
+log_error() {
+  echo -e "${RED}ERROR:${NC} $1" >&2
+}
+
+log_fail() {
+  log_error "$1"
   exit 1
+}
+
+file_sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    log_fail "sha256sum or shasum is required to compare database versions."
+  fi
 }
 
 # ---------------------------------------------------------------------------
 # 1. Check prerequisites & target directory
 # ---------------------------------------------------------------------------
 
-log "Checking prerequisites..."
+log_step "Checking prerequisites..."
 
 if ! command -v git >/dev/null 2>&1; then
-  fail "git is not installed."
+  log_fail "git is not installed."
 fi
 
 if ! command -v uv >/dev/null 2>&1; then
-  log "'uv' package manager not found. Installing now..."
+  log_warning "'uv' package manager not found. Installing now..."
   curl -LsSf https://astral.sh/uv/install.sh | sh
   export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 
   if ! command -v uv >/dev/null 2>&1; then
-    fail "uv installation completed, but 'uv' is not available on PATH."
+    log_fail "uv installation completed, but 'uv' is not available on PATH."
   fi
 fi
 
 # Ensure output directory exists
 mkdir -p "$TARGET_DIR"
 
-log "Prerequisites OK (git: $(git --version), uv: $(uv --version))"
+log_success "Prerequisites OK (git: $(git --version), uv: $(uv --version))"
 
 # ---------------------------------------------------------------------------
 # 2. Clone repository
 # ---------------------------------------------------------------------------
 
 if [ -d "$REPO_DIR" ]; then
-  log "Existing build directory '$REPO_DIR' found. Removing for a clean build..."
+  log_step "Existing build directory '$REPO_DIR' found. Removing for a clean build..."
   rm -rf "$REPO_DIR"
 fi
 
-log "Cloning $REPO_URL..."
-git clone --depth 1 --recurse-submodules "$REPO_URL" "$REPO_DIR"
+log_step "Cloning $REPO_URL..."
+git clone --quiet --depth 1 --no-recurse-submodules "$REPO_URL" "$REPO_DIR"
 
 cd "$REPO_DIR"
-log "Build directory: $(pwd)"
+log_step "Build directory: $(pwd)"
 
 # ---------------------------------------------------------------------------
 # 3. Environment & Dependencies
 # ---------------------------------------------------------------------------
 
-log "Installing Python environment via uv..."
-uv sync
+log_step "Installing Python environment via uv..."
+UV_NO_PROGRESS=1 uv sync --quiet
+PYTHON_VERSION="$(uv run --quiet python --version 2>&1 | awk '{print $2}')"
+log_success "Python ready: CPython ${PYTHON_VERSION}"
 
 export DJANGO_SETTINGS_MODULE="config.local"
 DJANGO_SQLITE_FILE="db.sqlite3"
@@ -80,82 +119,28 @@ fi
 # 4. Django Migrations & Base Build
 # ---------------------------------------------------------------------------
 
-log "Running Django database migrations..."
-uv run python manage.py migrate
+log_step "Running Django database migrations..."
+uv run --quiet python manage.py migrate --verbosity 0
 
-log "Populating database from data/v2/csv..."
-uv run python manage.py shell <<'EOF'
+log_step "Populating database from data/v2/csv..."
+uv run --quiet python manage.py shell >/dev/null <<'EOF'
 from data.v2.build import build_all
 build_all()
 EOF
 
 # ---------------------------------------------------------------------------
-# 5. Populate Sprite URLs
-# ---------------------------------------------------------------------------
-
-# log "Generating GitHub raw sprite URLs..."
-# uv run python manage.py shell <<'EOF'
-# import json
-# from pokemon_v2.models import Pokemon, PokemonSprites
-
-# BASE_URL = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon"
-
-# pokemons = Pokemon.objects.all()
-# existing_sprites = {s.pokemon_id: s for s in PokemonSprites.objects.all()}
-
-# sprites_to_create = []
-# sprites_to_update = []
-
-# for pokemon in pokemons:
-#     p_id = pokemon.id
-#     sprite_json = json.dumps({
-#         "front_default": f"{BASE_URL}/{p_id}.png",
-#         "front_shiny": f"{BASE_URL}/shiny/{p_id}.png",
-#         "back_default": f"{BASE_URL}/back/{p_id}.png",
-#         "back_shiny": f"{BASE_URL}/back/shiny/{p_id}.png",
-#         "front_female": f"{BASE_URL}/female/{p_id}.png",
-#         "front_shiny_female": f"{BASE_URL}/shiny/female/{p_id}.png",
-#         "back_female": f"{BASE_URL}/back/female/{p_id}.png",
-#         "back_shiny_female": f"{BASE_URL}/back/shiny/female/{p_id}.png",
-#         "other": {
-#             "official-artwork": {
-#                 "front_default": f"{BASE_URL}/other/official-artwork/{p_id}.png",
-#                 "front_shiny": f"{BASE_URL}/other/official-artwork/shiny/{p_id}.png"
-#             },
-#             "home": {
-#                 "front_default": f"{BASE_URL}/other/home/{p_id}.png",
-#                 "front_shiny": f"{BASE_URL}/other/home/shiny/{p_id}.png"
-#             }
-#         }
-#     })
-
-#     if p_id in existing_sprites:
-#         s_obj = existing_sprites[p_id]
-#         s_obj.sprites = sprite_json
-#         sprites_to_update.append(s_obj)
-#     else:
-#         sprites_to_create.append(PokemonSprites(pokemon_id=p_id, sprites=sprite_json))
-
-# if sprites_to_create:
-#     PokemonSprites.objects.bulk_create(sprites_to_create)
-# if sprites_to_update:
-#     PokemonSprites.objects.bulk_update(sprites_to_update, ['sprites'])
-
-# print(f"Processed sprite URLs for {len(pokemons)} Pokémon.")
-# EOF
-
-# ---------------------------------------------------------------------------
-# 6. Remove unused tables to reduce file size
+# 5. Remove unused tables to reduce file size
 # ---------------------------------------------------------------------------
 
 KEEP_LANGUAGES="(1, 2, 9)"  # 1=ja-Hrkt, 2=ja, 9=en
 
-log "Trimming database to languages $KEEP_LANGUAGES..."
+log_step "Trimming database..."
 
 if ! command -v sqlite3 >/dev/null 2>&1; then
-  fail "sqlite3 CLI is required for trimming but was not found."
+  log_fail "sqlite3 CLI is required for trimming but was not found."
 fi
 
+# Keep only the selected languages in every table that has a language_id column.
 TABLES=$(sqlite3 "$DJANGO_SQLITE_FILE" "
   SELECT m.name FROM sqlite_master m
   JOIN pragma_table_info(m.name) p
@@ -163,24 +148,14 @@ TABLES=$(sqlite3 "$DJANGO_SQLITE_FILE" "
 ")
 
 for TABLE in $TABLES; do
-  log "  - trimming $TABLE"
   sqlite3 "$DJANGO_SQLITE_FILE" "DELETE FROM $TABLE WHERE language_id NOT IN $KEEP_LANGUAGES;"
 done
 
-log "Trimming Pokémon Moves table to latest version group..."
+# Keep only moves for the latest version group.
 sqlite3 "$DJANGO_SQLITE_FILE" "DELETE FROM pokemon_v2_pokemonmove
 WHERE version_group_id != (SELECT MAX(id) FROM pokemon_v2_versiongroup);"
 
-log "Dropping unused encounter data..."
-sqlite3 "$DJANGO_SQLITE_FILE" "DROP TABLE IF EXISTS pokemon_v2_encounter;"
-sqlite3 "$DJANGO_SQLITE_FILE" "DROP TABLE IF EXISTS pokemon_v2_encounterconditionvaluemap;"
-sqlite3 "$DJANGO_SQLITE_FILE" "DROP TABLE IF EXISTS pokemon_v2_pokemongameindex;"
-
-log "Dropping unused Pokémon Sprites table..."
-sqlite3 "$DJANGO_SQLITE_FILE" "DROP TABLE IF EXISTS pokemon_v2_pokemonsprites;"
-sqlite3 "$DJANGO_SQLITE_FILE" "VACUUM;"
-
-log "Trimming flavor text to latest version per species/language..."
+# Keep only the latest flavor text per species and language.
 sqlite3 "$DJANGO_SQLITE_FILE" "
 DELETE FROM pokemon_v2_pokemonspeciesflavortext
 WHERE id NOT IN (
@@ -194,7 +169,13 @@ WHERE id NOT IN (
 );
 "
 
-log "Dropping unused tables..."
+log_step "Dropping unused data..."
+# Add tables that can be safely removed to this list for future builds.
+sqlite3 "$DJANGO_SQLITE_FILE" "DROP TABLE IF EXISTS pokemon_v2_encounter;"
+sqlite3 "$DJANGO_SQLITE_FILE" "DROP TABLE IF EXISTS pokemon_v2_encounterconditionvaluemap;"
+sqlite3 "$DJANGO_SQLITE_FILE" "DROP TABLE IF EXISTS pokemon_v2_pokemongameindex;"
+sqlite3 "$DJANGO_SQLITE_FILE" "DROP TABLE IF EXISTS pokemon_v2_pokemonsprites;"
+
 sqlite3 "$DJANGO_SQLITE_FILE" "
 DROP TABLE IF EXISTS pokemon_v2_moveflavortext;
 DROP TABLE IF EXISTS pokemon_v2_itemflavortext;
@@ -205,34 +186,69 @@ DROP TABLE IF EXISTS pokemon_v2_pokemoncries;
 DROP TABLE IF EXISTS pokemon_v2_pokemonformsprites;
 DROP TABLE IF EXISTS pokemon_v2_abilityflavortext;
 "
+sqlite3 "$DJANGO_SQLITE_FILE" "VACUUM;"
+
+log_step "Normalizing migration timestamps for reproducible output..."
+sqlite3 "$DJANGO_SQLITE_FILE" \
+  "UPDATE django_migrations SET applied = '2000-01-01 00:00:00';"
 
 # ---------------------------------------------------------------------------
-# 7. Database Optimization & Copy to src-tauri/sources/
+# 6. Database Optimization & Copy to src-tauri/resources/
 # ---------------------------------------------------------------------------
 
 if [ ! -f "$DJANGO_SQLITE_FILE" ]; then
-  fail "Database build failed: $DJANGO_SQLITE_FILE was not created."
+  log_fail "Database build failed: $DJANGO_SQLITE_FILE was not created."
 fi
 
-log "Optimizing SQLite storage footprint (VACUUM)..."
+log_step "Optimizing SQLite storage footprint (VACUUM)..."
 if command -v sqlite3 >/dev/null 2>&1; then
   sqlite3 "$DJANGO_SQLITE_FILE" "VACUUM;"
 fi
 
-log "Copying database to $DEST_PATH"
-cp "$DJANGO_SQLITE_FILE" "$DEST_PATH"
+NEW_DB_HASH="$(file_sha256 "$DJANGO_SQLITE_FILE")"
+CURRENT_DB_HASH=""
+if [ -f "$DEST_PATH" ]; then
+  CURRENT_DB_HASH="$(file_sha256 "$DEST_PATH")"
+fi
+
+if [ "$NEW_DB_HASH" != "$CURRENT_DB_HASH" ]; then
+  log_step "Database hash changed; copying database to $DEST_PATH"
+  cp "$DJANGO_SQLITE_FILE" "$DEST_PATH"
+
+  if [ ! -f "$DEST_PATH" ]; then
+    log_fail "Target file $DEST_PATH missing after build."
+  fi
+fi
 
 # ---------------------------------------------------------------------------
-# 8. Cleanup & Verification
+# 7. Cleanup & Verification
 # ---------------------------------------------------------------------------
 
 cd "$ROOT_DIR"
-log "Cleaning up temporary build folder: $REPO_DIR"
+log_step "Cleaning up temporary build folder: $REPO_DIR"
 rm -rf "$REPO_DIR"
 
-if [ ! -f "$DEST_PATH" ]; then
-  fail "Target file $DEST_PATH missing after build."
-fi
+if [ "$NEW_DB_HASH" != "$CURRENT_DB_HASH" ]; then
+  DB_VERSION_DATE="$(date +%d/%m/%Y)"
+  DB_VERSION_FILE="${ROOT_DIR}/src-tauri/src/lib.rs"
+  log_step "Updating DB_VERSION to $DB_VERSION_DATE..."
+  DB_VERSION_MATCHES="$(grep -Ec '^const DB_VERSION: &str = "[^"]*";$' "$DB_VERSION_FILE" || true)"
+  if [ "$DB_VERSION_MATCHES" -ne 1 ]; then
+    log_fail "Expected one DB_VERSION constant in $DB_VERSION_FILE, found $DB_VERSION_MATCHES."
+  fi
 
-SIZE=$(du -h "$DEST_PATH" | cut -f1)
-log "Build complete! File generated at $DEST_PATH ($SIZE)"
+  DB_VERSION_TEMP="$(mktemp "${DB_VERSION_FILE}.XXXXXX")"
+  cp -p "$DB_VERSION_FILE" "$DB_VERSION_TEMP"
+  if ! sed -E \
+    "s|^const DB_VERSION: &str = \"[^\"]*\";$|const DB_VERSION: \&str = \"${DB_VERSION_DATE}\";|" \
+    "$DB_VERSION_FILE" > "$DB_VERSION_TEMP"; then
+    rm -f "$DB_VERSION_TEMP"
+    log_fail "Failed to update DB_VERSION in $DB_VERSION_FILE."
+  fi
+  mv "$DB_VERSION_TEMP" "$DB_VERSION_FILE"
+
+  SIZE=$(du -h "$DEST_PATH" | cut -f1)
+  log_success "Build complete! New database generated at $DEST_PATH ($SIZE)"
+else
+  log_warning "Database unchanged; resource and DB_VERSION were left unchanged."
+fi
