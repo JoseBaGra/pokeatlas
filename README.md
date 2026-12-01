@@ -69,6 +69,26 @@ pnpm install
 
 Pre-commit hooks format staged frontend and configuration files with Prettier and Rust files with rustfmt. They are installed by `pnpm install`.
 
+### Update app version
+
+Run the version updater to display the current version and enter the new one:
+
+```bash
+pnpm version:update
+```
+
+It updates `package.json`, `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json`. Cargo updates `src-tauri/Cargo.lock` automatically when the manifest change is resolved.
+
+### Regenerate the bundled database
+
+To rebuild the bundled SQLite database from PokeAPI, run:
+
+```bash
+pnpm sqlite:generate
+```
+
+The script requires Git, `uv`, and the `sqlite3` CLI.
+
 ### Run in development
 
 For development, running as a web app is recommended — it has faster build times and a quicker feedback loop:

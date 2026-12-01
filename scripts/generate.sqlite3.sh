@@ -4,11 +4,12 @@
 set -euo pipefail
 
 REPO_URL="https://github.com/PokeAPI/pokeapi"
-REPO_DIR="pokeapi_temp"
 DB_NAME="pokeapi.sqlite3"
 
 # Root setup & target path in src-tauri/resources/
-ROOT_DIR="$(pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+REPO_DIR="${ROOT_DIR}/pokeapi_temp"
 TARGET_DIR="${ROOT_DIR}/src-tauri/resources"
 DEST_PATH="${TARGET_DIR}/${DB_NAME}"
 
