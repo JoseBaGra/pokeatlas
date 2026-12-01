@@ -123,6 +123,10 @@ ANDROID_KEY_ALIAS=your-key-alias
 
 The keystore password is also used as the key password. Keep `.env` local; it is ignored by Git and must not be committed. Debug builds do not require these settings, but release builds do.
 
+The Android APK GitHub Actions workflow runs on pushes and can also be started manually.
+
+Pushing a tag matching the app version (for example, `v1.0.0`) also creates a GitHub release with the APK and a changelog of commits since the previous version tag.
+
 ### Build for Windows from Linux
 
 This project cross-compiles to Windows using the x86_64-pc-windows-msvc target via cargo-xwin, which downloads the MSVC CRT/SDK headers so you don't need a Windows machine or Wine.
