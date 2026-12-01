@@ -25,7 +25,7 @@ export function useAndroidBackHandler(delayMs = 2000, onFirstExitPress?: () => v
         const now = Date.now();
 
         if (lastPress.current && now - lastPress.current < delayMs) {
-          exit(0);
+          void exit(0);
           return;
         }
 
@@ -38,9 +38,11 @@ export function useAndroidBackHandler(delayMs = 2000, onFirstExitPress?: () => v
       });
 
       unlisten = () => {
-        listener.unregister();
+        void listener.unregister();
       };
-    })();
+    })().catch((error) => {
+      console.error('Error registering back button handler:', error);
+    });
 
     return () => {
       unlisten?.();

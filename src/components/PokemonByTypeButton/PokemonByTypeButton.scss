@@ -113,3 +113,13 @@ $image-width-height: 2.5rem;
     transform: rotate(360deg);
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .lazy-load-spinner__ball {
+    transition: none;
+  }
+
+  .lazy-load-spinner__ball--spinning {
+    animation: none;
+  }
+}

@@ -16,6 +16,8 @@ import { getPokemonStats, getSpriteUrls } from '@/common/pokemon';
 import { useThemeStore } from '@/store/themeStore';
 import MagnifyingGlass from '@/assets/icons/magnifying-glass.svg?react';
 import PokemonSpriteEnlarger from '../PokemonSpriteEnlarger/PokemonSpriteEnlarger';
+import PokemonGenderRatio from '../PokemonGenderRatio/PokemonGenderRatio';
+import PokemonName from '../PokemonName/PokemonName';
 
 type PokemonDescriptionSkeletonProps = {
   toggleSprite: () => void;
@@ -141,7 +143,7 @@ const PokemonDescription = () => {
             <span className='pokemon-description-name-id'>
               {'#' + pokemon.pokemon_species_id.toString().padStart(4, '0')}
             </span>
-            <span className='pokemon-description-name-text'>{pokemonName}</span>
+            <PokemonName className='pokemon-description-name-text' name={pokemonName} />
           </p>
           {pokemonJapaneseName && (
             <p className='pokemon-description-name-japanese'>
@@ -151,12 +153,16 @@ const PokemonDescription = () => {
               )}
             </p>
           )}
+          <p className='pokemon-description-pokemon-category'>
+            {pokemon.pokemonspecy?.pokemonspeciesnames?.[2]?.genus}
+          </p>
           <p className='pokemon-description-flavor-text'>{pokemonFlavorText}</p>
 
           <div className='pokemon-description-types'>
             <TypeLabel text={primaryType} />
             {secondaryType !== primaryType && <TypeLabel text={secondaryType} />}
           </div>
+          <PokemonGenderRatio genderRate={pokemon.pokemonspecy?.gender_rate ?? 0} />
           <p className='pokemon-description-height-weight'>
             Height: {heightM}m ({metersToFeetInches(heightM)})
           </p>

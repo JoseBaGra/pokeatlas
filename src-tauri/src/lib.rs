@@ -11,7 +11,7 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager, State};
 
 const DB_FILENAME: &str = "pokeapi.sqlite3";
-const DB_VERSION: &str = "22/11/2026";
+const DB_VERSION: &str = "30/11/2026";
 const SEED_DB_BYTES: &[u8] = include_bytes!("../resources/pokeapi.sqlite3");
 
 /// Ensures the local SQLite database exists in the app data directory,

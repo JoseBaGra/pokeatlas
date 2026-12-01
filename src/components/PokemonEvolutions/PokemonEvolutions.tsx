@@ -10,6 +10,7 @@ import {
 import { CUSTOM_ORDER } from '@/common/filters';
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
 import { capitalizeFirstLetter, fixPokeApiName } from '@/common/textManipulation';
+import PokemonName from '../PokemonName/PokemonName';
 import { useCurrentPokemonId, useLocalStoreActions, useShowShiny } from '@/store/localStore';
 import './PokemonEvolutions.scss';
 import type { pokemonStats } from '../PokemonStatsTable/PokemonStatsTable';
@@ -183,7 +184,9 @@ const PokemonEvolutions = ({ tabs }: Props) => {
               {evolution.map((form) => (
                 <div key={form.name} className='pokemon-evolution-form'>
                   <p>
-                    <b>{form.name}</b>
+                    <b>
+                      <PokemonName name={form.name} />
+                    </b>
                   </p>
 
                   <div className='pokemon-evolution-image-stats-container'>

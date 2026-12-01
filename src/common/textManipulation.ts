@@ -9,8 +9,8 @@ export const kebabToCapitalized = (text: string) => {
 };
 
 const NAME_REPLACEMENTS: Record<string, string> = {
-  'Nidoran F': 'Nidoran',
-  'Nidoran M': 'Nidoran',
+  'Nidoran F': 'Nidoran♀',
+  'Nidoran M': 'Nidoran♂',
   'Farfetchd': "Farfetch'd",
   'Ho Oh': 'Ho-oh',
   'Mime Jr': 'Mr. Mime',

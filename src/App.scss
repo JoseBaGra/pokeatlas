@@ -5,6 +5,20 @@
   text-align: center;
 }
 
+.chakra-dialog__header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: var(--ctp-base);
+}
+
+.chakra-tabs__list {
+  position: sticky;
+  top: 4.25rem;
+  z-index: 2;
+  background-color: var(--ctp-base);
+}
+
 .pokemon-search {
   display: flex;
   align-items: center;

@@ -27,6 +27,25 @@
   --ctp-crust: #dce0e8;
   --ctp-crust-rgb: 220, 224, 232;
   --ctp-toast-rgb: 239, 241, 245;
+
+  color: var(--ctp-text);
+  background-color: var(--ctp-crust);
+
+  /* chakra */
+  --chakra-colors-bg-panel: var(--ctp-base);
+  --chakra-colors-color-palette-subtle: var(--ctp-surface0);
+  --chakra-colors-color-palette-fg: var(--ctp-text);
+  --chakra-colors-bg: var(--ctp-crust);
+  --chakra-colors-border: var(--ctp-surface0);
+  --chakra-colors-color-palette-solid: var(--ctp-text);
+  --chakra-colors-fg: var(--ctp-text);
+  --chakra-colors-fg-muted: var(--ctp-subtext0);
+  --chakra-colors-bg-emphasized: var(--ctp-surface0);
+
+  /* custom */
+  touch-action: pan-x pan-y;
+  height: 100%;
+  overflow: hidden;
 }
 
 [data-theme='dark'] {
@@ -58,24 +77,6 @@
   --ctp-crust: #181926;
   --ctp-crust-rgb: 24, 25, 38;
   --ctp-toast-rgb: 36, 38, 58;
-}
-
-:root {
-  color: var(--ctp-text);
-  background-color: var(--ctp-crust);
-  --chakra-colors-bg-panel: var(--ctp-base);
-  --chakra-colors-color-palette-subtle: var(--ctp-surface0);
-  --chakra-colors-color-palette-fg: var(--ctp-text);
-  --chakra-colors-bg: var(--ctp-crust);
-  --chakra-colors-border: var(--ctp-surface0);
-  --chakra-colors-color-palette-solid: var(--ctp-text);
-  --chakra-colors-fg: var(--ctp-text);
-  --chakra-colors-fg-muted: var(--ctp-subtext0);
-  --chakra-colors-bg-emphasized: var(--ctp-surface0);
-
-  touch-action: pan-x pan-y;
-  height: 100%;
-  overflow: hidden;
 }
 
 /* Scrollbar fix for Windows App */

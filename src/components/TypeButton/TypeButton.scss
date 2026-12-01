@@ -37,3 +37,13 @@ $button-text-height: 1.25rem;
 .typeButton_icon {
   height: $button-text-height;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .typeButton {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}

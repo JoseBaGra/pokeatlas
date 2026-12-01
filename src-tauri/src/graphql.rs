@@ -306,12 +306,13 @@ impl Pokemon {
     ) -> async_graphql::Result<Option<PokemonSpecy>> {
         let conn = db_lock(ctx.data::<Db>()?)?;
         match conn.query_row(
-            "SELECT id, evolution_chain_id FROM pokemon_v2_pokemonspecies WHERE id = ?1",
+            "SELECT id, evolution_chain_id, gender_rate FROM pokemon_v2_pokemonspecies WHERE id = ?1",
             [self.pokemon_species_id],
             |r| {
                 Ok(PokemonSpecy {
                     id: r.get(0)?,
                     evolution_chain_id: r.get(1)?,
+                    gender_rate: r.get(2)?,
                 })
             },
         ) {
@@ -457,6 +458,7 @@ impl AbilityEffectText {
 pub struct PokemonSpecy {
     pub id: i64,
     pub evolution_chain_id: Option<i64>,
+    pub gender_rate: i64,
 }
 #[Object(rename_fields = "snake_case")]
 impl PokemonSpecy {
@@ -465,19 +467,27 @@ impl PokemonSpecy {
         &self,
         ctx: &Context<'_>,
         r#where: Option<async_graphql::Json<serde_json::Value>>,
-    ) -> async_graphql::Result<Vec<Named>> {
+    ) -> async_graphql::Result<Vec<SpeciesName>> {
         let conn = db_lock(ctx.data::<Db>()?)?;
         let where_json = r#where.map(|Json(v)| v).unwrap_or(serde_json::json!({}));
         let condition = where_to_sql(&where_json, "pokemon_v2_pokemonspeciesname");
         let sql = format!(
-            "SELECT name FROM pokemon_v2_pokemonspeciesname WHERE pokemon_species_id = ?1 AND {}",
+            "SELECT name, genus FROM pokemon_v2_pokemonspeciesname WHERE pokemon_species_id = ?1 AND {}",
             condition
         );
         let mut stmt = conn.prepare(&sql).map_err(db_error)?;
         let rows = stmt
-            .query_map([self.id], |r| Ok(Named(r.get(0)?)))
+            .query_map([self.id], |r| {
+                Ok(SpeciesName {
+                    name: r.get(0)?,
+                    genus: r.get(1)?,
+                })
+            })
             .map_err(db_error)?;
         rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+    }
+    async fn gender_rate(&self) -> i64 {
+        self.gender_rate
     }
     async fn evolution_chain_id(&self) -> Option<i64> {
         self.evolution_chain_id
@@ -485,6 +495,20 @@ impl PokemonSpecy {
     #[graphql(name = "evolutionchain")]
     async fn evolution_chain(&self) -> Option<EvolutionChain> {
         self.evolution_chain_id.map(|id| EvolutionChain { id })
+    }
+}
+
+pub struct SpeciesName {
+    pub name: String,
+    pub genus: String,
+}
+#[Object(rename_fields = "snake_case")]
+impl SpeciesName {
+    async fn name(&self) -> &str {
+        &self.name
+    }
+    async fn genus(&self) -> &str {
+        &self.genus
     }
 }
 
@@ -975,7 +999,7 @@ pub type AppSchema = Schema<QueryRoot, EmptyMutation, EmptySubscription>;
 
 #[cfg(test)]
 mod tests {
-    use super::{AppSchema, Db, QueryRoot, limit_sql, order_by_sql};
+    use super::{limit_sql, order_by_sql, AppSchema, Db, QueryRoot};
     use async_graphql::{EmptyMutation, EmptySubscription, Json, Request, Schema};
     use rusqlite::Connection;
     use std::sync::Mutex;
@@ -1037,7 +1061,8 @@ mod tests {
                         }
                     }
                     pokemonspecy {
-                        pokemonspeciesnames { name }
+                        gender_rate
+                        pokemonspeciesnames(where: { language_id: { _eq: 9 } }) { name genus }
                         evolutionchain { pokemonspecies(order_by: { order: asc }) { id } }
                     }
                     pokemonforms { id }
@@ -1052,9 +1077,12 @@ mod tests {
         )));
 
         assert!(response.errors.is_empty(), "{:?}", response.errors);
+        let data = response.data.into_json().expect("serialize GraphQL data");
+        assert_eq!(data["pokemon"][0]["id"], 1);
+        assert_eq!(data["pokemon"][0]["pokemonspecy"]["gender_rate"], 1);
         assert_eq!(
-            response.data.into_json().expect("serialize GraphQL data")["pokemon"][0]["id"],
-            1
+            data["pokemon"][0]["pokemonspecy"]["pokemonspeciesnames"][0]["genus"],
+            "Seed Pokémon"
         );
     }
 }
