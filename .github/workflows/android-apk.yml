@@ -153,7 +153,7 @@ jobs:
           previous_tag="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${GITHUB_SHA}^")"
           {
             printf "## What's Changed\n\n"
-            git log --format='- %s' "${previous_tag}..${GITHUB_SHA}"
+            git log --format='%b' "${previous_tag}..${GITHUB_SHA}"
             printf '\n\n**Full Changelog**: [%s...%s](https://github.com/JoseBaGra/pokeatlas/compare/%s...%s)\n' \
               "$previous_tag" "$RELEASE_TAG" "$previous_tag" "$RELEASE_TAG"
           } > release-notes.md
