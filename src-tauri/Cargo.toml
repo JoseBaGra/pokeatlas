@@ -1,6 +1,6 @@
 [package]
 name = "PokeAtlas"
-version = "2.7.1"
+version = "2.7.2"
 description = "Pokemon Pokédex Like"
 authors = ["JoseBaGra"]
 edition = "2021"
