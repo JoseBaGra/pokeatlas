@@ -1,33 +1,32 @@
 <!-- markdownlint-disable MD033 -->
 <h1 align="center">
-  <img src="app-icon.png" width="100" alt="App Icon">
-  <div align="center">PokeAtlas</div>
+  <img src="app-icon.png" width="100" alt="PokeAtlas Pokémon Pokédex app icon">
+  <div align="center">PokeAtlas: Pokémon Pokédex for Android</div>
 </h1>
 <!-- markdownlint-enable MD033 -->
 
-> A Pokémon explorer for Android — search, browse, and dive deep into every Pokémon ever made.
+> An Android Pokémon Pokédex to search species, compare type matchups, and explore categories, gender ratios, stats, abilities, evolutions, forms, and artwork.
 
 ---
 
 ## Overview
 
-PokeAtlas is an Android application that catalogs every Pokémon in existence. You can search by name or filter by type combinations, view a full type effectiveness chart for any type matchup, and inspect any Pokémon's base stats, abilities, evolutions, and alternate forms — all in one place. Built with a modern cross-platform stack using Tauri's mobile support, React for the UI, and TypeScript for type-safe development.
+PokeAtlas is an open-source Pokémon Pokédex app for Android. Look up Pokémon by name or type, see each Pokémon's category and gender ratio, check type effectiveness, and explore base stats, abilities, evolution chains, alternate forms, and artwork. Its bundled Pokédex database is generated from [PokeAPI](https://github.com/PokeAPI/pokeapi). The app is built with Tauri, React, and TypeScript.
 
 ---
 
-## Features
+## Pokémon Pokédex features
 
-- **Complete Pokédex** — every Pokémon available to date
-- **Search by name** — instantly find any Pokémon
-- **Filter by type combination** — browse by one or two types
-- **Type chart** — full damage effectiveness breakdown for the selected types or Pokémon
+- **Complete Pokémon Pokédex** — browse every Pokémon available to date
+- **Pokémon search** — find Pokémon by name
+- **Type filters** — browse Pokémon by one or two types
+- **Type effectiveness chart** — see damage matchups for selected types or a Pokémon
+- **Pokémon species category and gender ratio** — view a Pokémon's category label and female-to-male ratio, or see when its gender is unknown
 - **Pokémon detail panel** showing:
-  - Base stats
-  - Abilities
-  - Official artwork, Home render, or sprite (falls back in that order if unavailable), plus shiny variants
+  - Base stats and abilities
+  - Official artwork, Pokémon HOME renders, or sprites, including shiny variants
+  - Evolution chains and alternate forms
   - Full image viewer with zoom and download capability
-  - Evolution chain
-  - Alternate forms
 
 ---
 
@@ -238,3 +237,9 @@ pokeatlas/
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
+## Pokémon IP and data attribution
+
+PokeAtlas uses Pokémon data from [PokeAPI](https://github.com/PokeAPI/pokeapi), an independent community project. Pokémon and related names, characters, artwork, and other intellectual property belong to their respective owners, including Nintendo, Creatures Inc., GAME FREAK inc., and The Pokémon Company. PokeAtlas is an unofficial fan project and is not affiliated with, endorsed by, or sponsored by these companies.
+
+The PokeAPI attribution does not imply that Pokémon intellectual property is licensed for use by this project.
