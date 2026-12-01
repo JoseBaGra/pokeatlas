@@ -124,9 +124,9 @@ ANDROID_KEY_ALIAS=your-key-alias
 
 The keystore password is also used as the key password. Keep `.env` local; it is ignored by Git and must not be committed. Debug builds do not require these settings, but release builds do.
 
-The Android APK GitHub Actions workflow runs on pushes to `main`, version tags, and can also be started manually. It does not build on pull request commits.
+The Android APK workflow builds on pushes to `main` and can also be started manually. Manual runs build the APK without publishing a release.
 
-Pushing a tag matching the app version (for example, `v1.0.0`) also creates a GitHub release with the APK and a changelog of commits since the previous version tag.
+After a successful `main` build, CI creates a GitHub release with the APK and changelog when `package.json` has a version that does not already have a release tag. Keep the app version updated before merging a release.
 
 ### Pull request checks
 
