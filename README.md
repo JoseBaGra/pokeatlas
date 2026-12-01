@@ -47,10 +47,11 @@ PokeAtlas is an Android application that catalogs every Pokémon in existence. Y
 
 Before you begin, make sure you have the following installed:
 
-- [Node.js](https://nodejs.org/) (v24.10.1 or higher)
-- [pnpm](https://pnpm.io/installation)
-- [Rust](https://www.rust-lang.org/tools/install)
-- [Android Studio](https://developer.android.com/studio) with the Android SDK
+- [Node.js](https://nodejs.org/) 24.x
+- [pnpm](https://pnpm.io/installation) 9.15.9
+- [Rust](https://www.rust-lang.org/tools/install) (stable)
+- JDK 17
+- [Android Studio](https://developer.android.com/studio) with Android SDK Platform 36, Build Tools 36.0.0, and NDK 27.0.12077973
 - Tauri CLI: `cargo install tauri-cli`
 
 Follow the official [Tauri Android setup guide](https://tauri.app/distribute/google-play/) for full environment configuration.
@@ -109,7 +110,7 @@ pnpm tauri android dev
 pnpm android:build
 ```
 
-This will create APK and AAB files under `/src-tauri/gen/android/app/build/outputs/apk/universal/release/` and copy the APK file to `/dist/`.
+This creates APK and AAB files under `src-tauri/gen/android/app/build/outputs/apk/universal/release/` and copies the APK to `dist/`.
 
 #### Android release signing
 
@@ -123,9 +124,20 @@ ANDROID_KEY_ALIAS=your-key-alias
 
 The keystore password is also used as the key password. Keep `.env` local; it is ignored by Git and must not be committed. Debug builds do not require these settings, but release builds do.
 
-The Android APK GitHub Actions workflow runs on pushes and can also be started manually.
+The Android APK GitHub Actions workflow runs on pushes to `main`, version tags, and can also be started manually. It does not build on pull request commits.
 
 Pushing a tag matching the app version (for example, `v1.0.0`) also creates a GitHub release with the APK and a changelog of commits since the previous version tag.
+
+### Pull request checks
+
+Pull requests run frontend lint, TypeScript/build, Rust formatting, and Rust tests. Require the `Frontend` and `Rust` status checks in `main` branch protection to block merges on failure. Run them locally with:
+
+```bash
+pnpm exec eslint src vite.config.ts
+pnpm build
+cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+cargo test --manifest-path src-tauri/Cargo.toml
+```
 
 ### Build for Windows from Linux
 
