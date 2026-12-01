@@ -10,10 +10,24 @@
     font-family: 'Frutiger LT Std', Frutiger, 'Segoe UI', sans-serif;
     display: flex;
     justify-content: center;
-    position: sticky;
-    top: 6.75rem;
+    position: relative;
+    width: 100%;
+    background-color: rgba(var(--ctp-toast-rgb), 45%);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto;
+      height: 0.25rem;
+      background-color: var(--ctp-base);
+    }
+  }
+
+  &-stats-definition-labels {
+    position: relative;
     z-index: 1;
-    background-color: rgba(var(--ctp-toast-rgb), 90%);
+    display: flex;
+    background-color: var(--ctp-base);
   }
 
   &-stat-definition {
@@ -21,7 +35,7 @@
     text-shadow: 1px 1px 2px variables.$black;
     text-transform: uppercase;
     padding: 0.25rem;
-    margin-top: var(--tabs-content-padding);
+    margin-top: 0.375rem;
 
     @include mixins.colorByStat;
   }

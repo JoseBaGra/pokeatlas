@@ -101,8 +101,12 @@ pnpm dev
 You can also run directly on Android, though iteration is slower:
 
 ```bash
+export JAVA_HOME=$(/usr/libexec/java_home -v 17)
+export PATH="$JAVA_HOME/bin:$PATH"
 pnpm tauri android dev
 ```
+
+Use JDK 17 for Android development; newer Android Studio JDKs may not be supported by the Kotlin Gradle tooling.
 
 ### Build for Android
 
@@ -126,7 +130,7 @@ The keystore password is also used as the key password. Keep `.env` local; it is
 
 The Android APK workflow builds on pushes to `main` and can also be started manually. Manual runs build the APK without publishing a release.
 
-After a successful `main` build, CI creates a GitHub release with the APK and changelog when `package.json` has a version that does not already have a release tag. Keep the app version updated before merging a release.
+After a successful `main` build, CI creates a GitHub release with the APK and detailed commit-message bodies when `package.json` has a version that does not already have a release tag. Keep the app version updated before merging a release.
 
 ### Pull request checks
 

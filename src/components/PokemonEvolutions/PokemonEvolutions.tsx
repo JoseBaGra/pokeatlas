@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@apollo/client/react';
+import { EVOLUTION_STAT_DEFINITIONS } from './PokemonEvolutionStatsDefinition';
 import {
   getPokemonWithEvolutions,
   type PokemonEvolution,
@@ -12,7 +13,6 @@ import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMul
 import { capitalizeFirstLetter, fixPokeApiName } from '@/common/textManipulation';
 import PokemonName from '../PokemonName/PokemonName';
 import { useCurrentPokemonId, useLocalStoreActions, useShowShiny } from '@/store/localStore';
-import './PokemonEvolutions.scss';
 import type { pokemonStats } from '../PokemonStatsTable/PokemonStatsTable';
 import { getPokemonEvolutionMethod, getPokemonStats } from '@/common/pokemon';
 import { useTabs } from '@chakra-ui/react';
@@ -40,16 +40,6 @@ const BABY_POKEMON_IDS = new Set([
   458, // Mantyke
   848, // Toxel
 ]);
-
-const STAT_DEFINITIONS = [
-  { key: 'hp', label: 'HP' },
-  { key: 'attack', label: 'ATK' },
-  { key: 'special-attack', label: 'S.ATK' },
-  { key: 'defense', label: 'DEF' },
-  { key: 'special-defense', label: 'S.DEF' },
-  { key: 'speed', label: 'Speed' },
-  { key: 'total', label: 'TOTAL' },
-] as const;
 
 interface Forms {
   id: string;
@@ -166,16 +156,6 @@ const PokemonEvolutions = ({ tabs }: Props) => {
 
   return (
     <div className='pokemon-evolution-container'>
-      <div className='pokemon-evolution-stats-definition-container'>
-        {STAT_DEFINITIONS.map(({ key, label }) => (
-          <p
-            key={key}
-            className={`pokemon-evolution-stat-definition pokemon-evolution-stat-definition--${key}`}
-          >
-            {label}
-          </p>
-        ))}
-      </div>
       <div className='pokemon-evolution-group-container'>
         {Object.keys(evolutions).map((evolutionKey: string) => {
           const evolution = evolutions[evolutionKey];
@@ -202,7 +182,7 @@ const PokemonEvolutions = ({ tabs }: Props) => {
                     </button>
 
                     <div className='pokemon-evolution-stats-container'>
-                      {STAT_DEFINITIONS.map(({ key }) => (
+                      {EVOLUTION_STAT_DEFINITIONS.map(({ key }) => (
                         <p
                           key={key}
                           className={`pokemon-evolution-stat pokemon-evolution-stat--${key}`}

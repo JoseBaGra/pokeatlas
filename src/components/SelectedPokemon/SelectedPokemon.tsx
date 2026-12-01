@@ -22,6 +22,7 @@ import { useEffect } from 'react';
 import type { PokemonType } from '@/types/types';
 import PokemonDescription from '../PokemonDescription/PokemonDescription';
 import ImageWithMultipleFallback from '../ImageWithMultipleFallback/ImageWithMultipleFallback';
+import PokemonEvolutionStatsDefinition from '../PokemonEvolutions/PokemonEvolutionStatsDefinition';
 import PokemonEvolutions from '../PokemonEvolutions/PokemonEvolutions';
 import { useRegisterChakraDialog } from '@/hooks/useRegisterChakraDialog';
 
@@ -106,19 +107,22 @@ function SelectedPokemon() {
         <Dialog.Backdrop />
         <Dialog.Positioner>
           <Dialog.Content className='pokemon-button-dialog-container'>
-            <Dialog.Header className='pokemon-button-dialog-header'>
-              <Dialog.Title>
-                Pokédex <PokemonName name={fixPokeApiName(pokemon?.name || '')} />
-              </Dialog.Title>
-              <Dialog.CloseTrigger asChild>
-                <CloseButton size='md' onClick={onClose} />
-              </Dialog.CloseTrigger>
-            </Dialog.Header>
             <Tabs.RootProvider value={tabs} fitted variant='outline'>
-              <Tabs.List>
-                <Tabs.Trigger value='description'>Description</Tabs.Trigger>
-                <Tabs.Trigger value='evolutions-forms'>Evolutions/Forms</Tabs.Trigger>
-              </Tabs.List>
+              <div className='pokemon-button-dialog-sticky'>
+                <Dialog.Header className='pokemon-button-dialog-header'>
+                  <Dialog.Title>
+                    Pokédex <PokemonName name={fixPokeApiName(pokemon?.name || '')} />
+                  </Dialog.Title>
+                  <Dialog.CloseTrigger asChild>
+                    <CloseButton size='md' onClick={onClose} />
+                  </Dialog.CloseTrigger>
+                </Dialog.Header>
+                <Tabs.List>
+                  <Tabs.Trigger value='description'>Description</Tabs.Trigger>
+                  <Tabs.Trigger value='evolutions-forms'>Evolutions/Forms</Tabs.Trigger>
+                </Tabs.List>
+                {tabs.value === 'evolutions-forms' && <PokemonEvolutionStatsDefinition />}
+              </div>
               <Tabs.Content value='description'>
                 <PokemonDescription />
               </Tabs.Content>

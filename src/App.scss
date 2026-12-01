@@ -12,10 +12,20 @@
   background-color: var(--ctp-base);
 }
 
-.chakra-tabs__list {
+.pokemon-button-dialog-sticky {
   position: sticky;
-  top: 4.25rem;
+  top: 0;
   z-index: 2;
+  width: 100%;
+  box-sizing: border-box;
+  background-color: transparent;
+}
+
+.pokemon-button-dialog-sticky .chakra-dialog__header {
+  position: static;
+}
+
+.pokemon-button-dialog-sticky .chakra-tabs__list {
   background-color: var(--ctp-base);
 }
 
