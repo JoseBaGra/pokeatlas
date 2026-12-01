@@ -6,6 +6,7 @@ import {
 } from '@/common/graphql/PokemonQuery';
 import { getSpriteUrls } from '@/common/pokemon';
 import { fixPokeApiName } from '@/common/textManipulation';
+import PokemonName from '../PokemonName/PokemonName';
 import {
   Button,
   CloseButton,
@@ -84,13 +85,13 @@ function SelectedPokemon() {
               <ImageWithMultipleFallback
                 className='pokemon-button-image'
                 srcList={getSpriteUrls(pokemon).default}
-                alt={`${fixPokeApiName(pokemon.name || '')}`}
+                alt={`${fixPokeApiName(pokemon.name)}`}
               />
               <span className='pokemon-button-text'>
                 <span className='pokemon-button-id'>
                   {'#' + pokemon.pokemon_species_id.toString().padStart(4, '0')}
                 </span>
-                <span className='pokemon-button-name'>{fixPokeApiName(pokemon.name || '')}</span>
+                <PokemonName className='pokemon-button-name' name={fixPokeApiName(pokemon.name)} />
               </span>
               <img
                 className='pokemon-button-ellipsis'
@@ -106,7 +107,9 @@ function SelectedPokemon() {
         <Dialog.Positioner>
           <Dialog.Content className='pokemon-button-dialog-container'>
             <Dialog.Header className='pokemon-button-dialog-header'>
-              <Dialog.Title>Pokedex {fixPokeApiName(pokemon?.name || '')}</Dialog.Title>
+              <Dialog.Title>
+                Pokédex <PokemonName name={fixPokeApiName(pokemon?.name || '')} />
+              </Dialog.Title>
               <Dialog.CloseTrigger asChild>
                 <CloseButton size='md' onClick={onClose} />
               </Dialog.CloseTrigger>

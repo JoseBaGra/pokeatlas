@@ -88,6 +88,7 @@ export interface PokemonFormFlavorText {
 }
 
 export interface PokemonSpecies {
+  gender_rate: number;
   pokemonspeciesnames: SpeciesName[];
   evolution_chain_id: number;
   evolutionchain: EvolutionChain;
@@ -95,6 +96,7 @@ export interface PokemonSpecies {
 
 export interface SpeciesName {
   name: string;
+  genus: string;
 }
 
 export interface EvolutionChain {
@@ -174,11 +176,14 @@ export const getPokemonWithEvolutions = gql`
             _or: [ 
             { language_id: { _eq: 1 } } # japanese-hiragana
             { language_id: { _eq: 2 } } # japanese-romanji
+            { language_id: { _eq: 9 } } # english
             ]
           }
         ) {
           name
+          genus
         }
+        gender_rate
         evolution_chain_id
         evolutionchain {
           pokemonspecies(order_by: { order: asc }) {

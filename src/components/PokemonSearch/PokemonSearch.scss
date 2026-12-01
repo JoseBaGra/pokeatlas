@@ -1,3 +1,23 @@
+.pokemon-search-container {
+  position: relative;
+
+  &--gender-selected .pokemon-search-input .wrapper:first-child input {
+    color: transparent !important;
+    caret-color: var(--ctp-text);
+  }
+}
+
+.pokemon-search-selected-name {
+  position: absolute;
+  top: 1.375rem;
+  left: 3.0625rem;
+  transform: translateY(-50%);
+  color: var(--ctp-text);
+  font-family: 'Gill Sans', 'Gill Sans MT', Calibri, sans-serif;
+  font-size: 1rem;
+  pointer-events: none;
+}
+
 .pokemon-search-input {
   .wrapper {
     font-family: 'Gill Sans', 'Gill Sans MT', Calibri, sans-serif !important;

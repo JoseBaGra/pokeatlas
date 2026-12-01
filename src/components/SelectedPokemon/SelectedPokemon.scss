@@ -29,7 +29,7 @@ $button-padding: 0.5rem;
   &-dialog {
     &-container {
       height: 80vh;
-      overflow: scroll;
+      overflow: auto;
     }
   }
 

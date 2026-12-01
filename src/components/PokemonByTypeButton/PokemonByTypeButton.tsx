@@ -1,6 +1,7 @@
 import { Button, CloseButton, Dialog, Spinner, useDisclosure } from '@chakra-ui/react';
 import './PokemonByTypeButton.scss';
 import { capitalizeFirstLetter, fixPokeApiName } from '@/common/textManipulation';
+import PokemonName from '../PokemonName/PokemonName';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalStoreActions, usePokemonType1, usePokemonType2 } from '@/store/localStore';
 import { useQuery } from '@apollo/client/react';
@@ -212,7 +213,7 @@ const PokemonByTypeButton = ({
                       alt={fixPokeApiName(pokemon.name)}
                       className='pokemon-image'
                     />
-                    <span className='pokemon-name'>{fixPokeApiName(pokemon.name)}</span>
+                    <PokemonName className='pokemon-name' name={fixPokeApiName(pokemon.name)} />
                   </Button>
                 ))}
 
