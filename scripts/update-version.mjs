@@ -42,10 +42,34 @@ if (!newVersion) {
   prompt.close();
 }
 
-const semverPattern =
-  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+const isSemverIdentifier = (identifier) => /^[0-9A-Za-z-]+$/.test(identifier);
+const isNumericIdentifier = (identifier) => /^(0|[1-9]\d*)$/.test(identifier);
+const isValidSemver = (version) => {
+  const [release, buildMetadata, ...extraBuildMetadata] = version.split('+');
+  if (!release || extraBuildMetadata.length > 0) {
+    return false;
+  }
 
-if (!semverPattern.test(newVersion)) {
+  const prereleaseSeparator = release.indexOf('-');
+  const coreVersion = prereleaseSeparator === -1 ? release : release.slice(0, prereleaseSeparator);
+  const prerelease =
+    prereleaseSeparator === -1 ? [] : release.slice(prereleaseSeparator + 1).split('.');
+  const build = buildMetadata === undefined ? [] : buildMetadata.split('.');
+  const core = coreVersion.split('.');
+
+  return (
+    core.length === 3 &&
+    core.every(isNumericIdentifier) &&
+    prerelease.every(
+      (identifier) =>
+        isSemverIdentifier(identifier) &&
+        (!/^\d+$/.test(identifier) || isNumericIdentifier(identifier)),
+    ) &&
+    build.every(isSemverIdentifier)
+  );
+};
+
+if (!isValidSemver(newVersion)) {
   throw new Error(`Invalid version "${newVersion}". Use semantic versioning (for example 1.0.0).`);
 }
 

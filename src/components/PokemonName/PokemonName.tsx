@@ -10,7 +10,12 @@ type PokemonNameProps = {
 const PokemonName = ({ name, className }: PokemonNameProps) => {
   const isFemale = name.endsWith('♀');
   const isMale = name.endsWith('♂');
-  const gender = isFemale ? 'female' : isMale ? 'male' : null;
+  let gender: 'female' | 'male' | null = null;
+  if (isFemale) {
+    gender = 'female';
+  } else if (isMale) {
+    gender = 'male';
+  }
   const nameWithoutSymbol = gender ? name.slice(0, -1) : name;
   const GenderIcon = isFemale ? GenderFemaleIcon : GenderMaleIcon;
 

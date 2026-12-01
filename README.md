@@ -1,6 +1,6 @@
 <!-- markdownlint-disable MD033 -->
 <h1 align="center">
-  <img src="app-icon.png" width="100" alt="App Icon"> 
+  <img src="app-icon.png" width="100" alt="App Icon">
   <div align="center">PokeAtlas</div>
 </h1>
 <!-- markdownlint-enable MD033 -->
